@@ -5968,7 +5968,7 @@ codeunit 137074 "SCM Capacity Requirements"
         ProdOrderRoutingLine.FindFirst();
     end;
 
-    local procedure FindFirstPlanningRoutingLine(var PlanningRoutingLine: Record "Planning Routing Line"; WorksheetTemplateName: Code[10]; WorksheetLineNo: Integer)
+    local procedure FindFirstPlanningRoutingLine(var PlanningRoutingLine: Record "Planning Routing Line"; WorksheetTemplateName: Code[10]; WorksheetLineNo: BigInteger)
     begin
         PlanningRoutingLine.SetRange("Worksheet Template Name", WorksheetTemplateName);
         PlanningRoutingLine.SetRange("Worksheet Line No.", WorksheetLineNo);

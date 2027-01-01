@@ -90,7 +90,7 @@ codeunit 333 "Req. Wksh.-Make Order"
         OrderCounter: Integer;
         LineCount: Integer;
         OrderLineCounter: Integer;
-        StartLineNo: Integer;
+        StartLineNo: BigInteger;
         NextLineNo: Integer;
         Day: Integer;
         Week: Integer;
@@ -1746,7 +1746,7 @@ codeunit 333 "Req. Wksh.-Make Order"
     end;
 
     [IntegrationEvent(true, false)]
-    local procedure OnBeforeCheckRequisitionLines(var RequisitionLine: Record "Requisition Line"; var StartLineNo: Integer; var IsHandled: Boolean)
+    local procedure OnBeforeCheckRequisitionLines(var RequisitionLine: Record "Requisition Line"; var StartLineNo: BigInteger; var IsHandled: Boolean)
     begin
     end;
 

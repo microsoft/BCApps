@@ -215,7 +215,7 @@ report 20505 "Subc. Calculate Subcontracts"
         SubcontractingManagement.CheckProdNotBlockedForOutput(ProdOrderLine."Item No.", ProdOrderLine."Variant Code");
 
         ReqLine.Init();
-        ReqLine."Line No." := ReqLine."Line No." + 10000;
+        ReqLine."Line No." := ReqLine.GetNextWorksheetLineNo(ReqLine."Line No.", 10000);
         ReqLine.Validate(Type, ReqLine.Type::Item);
         ReqLine.Validate("No.", ProdOrderLine."Item No.");
         ReqLine."Work Center No." := ProdOrderRoutingLine."Work Center No.";

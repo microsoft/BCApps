@@ -38,7 +38,7 @@ table 99000830 "Planning Routing Line"
             Caption = 'Worksheet Batch Name';
             TableRelation = if ("Worksheet Template Name" = filter(<> '')) "Requisition Wksh. Name".Name where("Worksheet Template Name" = field("Worksheet Template Name"));
         }
-        field(3; "Worksheet Line No."; Integer)
+        field(3; "Worksheet Line No."; BigInteger)
         {
             Caption = 'Worksheet Line No.';
             TableRelation = "Requisition Line"."Line No." where("Worksheet Template Name" = field("Worksheet Template Name"),

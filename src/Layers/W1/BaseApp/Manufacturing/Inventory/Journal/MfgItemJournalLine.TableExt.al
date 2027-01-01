@@ -306,7 +306,7 @@ tableextension 99000758 "Mfg. Item Journal Line" extends "Item Journal Line"
             Editable = false;
             TableRelation = "Routing Header";
         }
-        field(5883; "Routing Reference No."; Integer)
+        field(5883; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
             DataClassification = CustomerContent;

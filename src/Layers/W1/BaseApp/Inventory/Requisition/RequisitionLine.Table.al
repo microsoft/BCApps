@@ -59,7 +59,7 @@ table 246 "Requisition Line"
             ToolTip = 'Specifies the name of the journal batch, a personalized journal layout, that the entries were posted from.';
             TableRelation = "Requisition Wksh. Name".Name where("Worksheet Template Name" = field("Worksheet Template Name"));
         }
-        field(3; "Line No."; Integer)
+        field(3; "Line No."; BigInteger)
         {
             Caption = 'Line No.';
             ToolTip = 'Specifies the number of the requisition worksheet line.';
@@ -1007,7 +1007,7 @@ table 246 "Requisition Line"
                     ReqLineReserve.UpdatePlanningFlexibility(Rec);
             end;
         }
-        field(99000757; "Routing Reference No."; Integer)
+        field(99000757; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
         }
@@ -1315,7 +1315,7 @@ table 246 "Requisition Line"
             DecimalPlaces = 0 : 5;
             Editable = false;
         }
-        field(99000913; "Related to Planning Line"; Integer)
+        field(99000913; "Related to Planning Line"; BigInteger)
         {
             Caption = 'Related to Planning Line';
             Editable = false;
@@ -1511,7 +1511,7 @@ table 246 "Requisition Line"
             Rec2.SetRecFilter();
             Rec2.SetRange("Line No.");
             if Rec2.FindLast() then
-                "Line No." := Rec2."Line No." + 10000;
+                "Line No." := Rec2.GetNextWorksheetLineNo(Rec2."Line No.", 10000);
         end;
 
         ReqLineReserve.VerifyQuantity(Rec, xRec);
@@ -3060,17 +3060,26 @@ table 246 "Requisition Line"
 
     internal procedure IncreaseOrderPlanningLineNo()
     begin
-        if not HasOrderPlanningLineCapacity(1) then
-            Error(OrderPlanningLineNoErr, "Journal Batch Name");
-        "Line No." += 10000;
+        "Line No." := GetNextWorksheetLineNo("Line No.", 10000);
     end;
 
     internal procedure HasOrderPlanningLineCapacity(LineCount: Integer): Boolean
-    var
-        LastLineNo: BigInteger;
     begin
-        LastLineNo := "Line No.";
-        exit(LineCount <= (2147483647 - LastLineNo) div 10000);
+        if LineCount <= 0 then
+            exit(true);
+        exit("Line No." <= 9223372036854775807L - (10000L * LineCount));
+    end;
+
+    /// <summary>Checks a signed worksheet offset before assigning the resulting line number.</summary>
+    procedure GetNextWorksheetLineNo(LastLineNo: BigInteger; Step: BigInteger): BigInteger
+    var
+        NextLineNo: Decimal;
+    begin
+        NextLineNo := LastLineNo;
+        NextLineNo += Step;
+        if (NextLineNo > 9223372036854775807L) or (NextLineNo < -9223372036854775807L - 1) then
+            Error(OrderPlanningLineNoErr, "Journal Batch Name");
+        exit(NextLineNo);
     end;
 
     /// <summary>

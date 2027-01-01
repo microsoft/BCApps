@@ -85,7 +85,7 @@ table 99000853 "Inventory Profile"
         {
             Caption = 'Source Ref. No.';
         }
-        field(26; "Source Prod. Order Line"; Integer)
+        field(26; "Source Prod. Order Line"; BigInteger)
         {
             Caption = 'Source Prod. Order Line';
         }
@@ -97,7 +97,7 @@ table 99000853 "Inventory Profile"
         {
             Caption = 'Primary Order No.';
         }
-        field(29; "Primary Order Line"; Integer)
+        field(29; "Primary Order Line"; BigInteger)
         {
             Caption = 'Primary Order Line';
         }
@@ -164,7 +164,7 @@ table 99000853 "Inventory Profile"
         {
             Caption = 'Starting Date';
         }
-        field(43; "Planning Line No."; Integer)
+        field(43; "Planning Line No."; BigInteger)
         {
             Caption = 'Planning Line No.';
         }
@@ -727,7 +727,7 @@ table 99000853 "Inventory Profile"
         exit("Due Date");
     end;
 
-    procedure SetSource(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    procedure SetSource(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger)
     begin
         "Source Type" := SourceType;
         "Source Order Status" := SourceSubtype;
@@ -737,7 +737,7 @@ table 99000853 "Inventory Profile"
         "Source Prod. Order Line" := SourceProdOrderLine;
     end;
 
-    procedure SetSourceFilter(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    procedure SetSourceFilter(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger)
     begin
         SetRange("Source Type", SourceType);
         SetRange("Source Order Status", SourceSubtype);

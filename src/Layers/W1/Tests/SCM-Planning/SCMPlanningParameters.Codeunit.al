@@ -1256,7 +1256,7 @@ codeunit 137022 "SCM Planning Parameters"
         UntrackedPlanningElement.Next();
     end;
 
-    local procedure ValidateTrackingLineCount(var UntrackedPlanningElement: Record "Untracked Planning Element"; Item: Record Item; RequisitionLineNo: Integer; "Count": Integer)
+    local procedure ValidateTrackingLineCount(var UntrackedPlanningElement: Record "Untracked Planning Element"; Item: Record Item; RequisitionLineNo: BigInteger; "Count": Integer)
     begin
         Clear(UntrackedPlanningElement);
         UntrackedPlanningElement.SetRange("Item No.", Item."No.");

@@ -41,7 +41,7 @@ codeunit 99000808 PlanningRoutingManagement
 #pragma warning restore AA0470
 #pragma warning restore AA0074
 
-    procedure NeedsCalculation(WkShName: Code[10]; BatchName: Code[10]; LineNo: Integer): Boolean
+    procedure NeedsCalculation(WkShName: Code[10]; BatchName: Code[10]; LineNo: BigInteger): Boolean
     var
         PlanningRtngLine: Record "Planning Routing Line";
     begin
@@ -53,7 +53,7 @@ codeunit 99000808 PlanningRoutingManagement
         exit(PlanningRtngLine.FindFirst());
     end;
 
-    local procedure ErrorInRouting(LineNo: Integer; Direction: Text[20]; ActualSequence: Integer; MaxSequences: Integer)
+    local procedure ErrorInRouting(LineNo: BigInteger; Direction: Text[20]; ActualSequence: Integer; MaxSequences: Integer)
     begin
         Error(
           Text000,

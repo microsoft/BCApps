@@ -42,7 +42,7 @@ codeunit 99000809 "Planning Line Management"
         GetPlanningParameters: Codeunit "Planning-Get Parameters";
         LeadTimeMgt: Codeunit "Lead-Time Management";
 
-        LineSpacing: array[50] of Integer;
+        LineSpacing: array[50] of BigInteger;
         NextPlanningCompLineNo: Integer;
         Blocked: Boolean;
         PlanningResiliency: Boolean;
@@ -292,8 +292,9 @@ codeunit 99000809 "Planning Line Management"
         PlanningComp: Record "Planning Component";
         TrackingSpecification: Record "Tracking Specification";
         PlngComponentReserve: Codeunit "Plng. Component-Reserve";
-        PlanningLineNo: Integer;
-        NextPlanningLineNo: BigInteger;
+        PlanningLineNo: BigInteger;
+        NextPlanningLineNo: Decimal;
+        AvailableSpace: Decimal;
         NoOfComponents: Integer;
         ShouldExit: Boolean;
         ThrowLineSpacingError: Boolean;
@@ -319,18 +320,25 @@ codeunit 99000809 "Planning Line Management"
         PlanningComp.SetFilter("Planning Level Code", '>0');
         OnCheckMultiLevelStructureOnAfterPlanningCompSetFilters(PlanningComp, ReqLine2);
         NoOfComponents := PlanningComp.Count();
+        if NoOfComponents = 0 then
+            exit;
+        if PlanningLevel >= ArrayLen(LineSpacing) then
+            RaiseLineSpacingError(ReqLine2);
+
         if PlanningLevel = 0 then begin
             ReqLine3.Reset();
-            ReqLine3.SetRange("Worksheet Template Name", ReqLine."Worksheet Template Name");
-            ReqLine3.SetRange("Journal Batch Name", ReqLine."Journal Batch Name");
+            ReqLine3.SetRange("Worksheet Template Name", ReqLine2."Worksheet Template Name");
+            ReqLine3.SetRange("Journal Batch Name", ReqLine2."Journal Batch Name");
             ReqLine3 := ReqLine2;
-            if ReqLine3.Find('>') then
-                LineSpacing[1] := (ReqLine3."Line No." - ReqLine."Line No.") div (1 + NoOfComponents)
-            else
+            if ReqLine3.Find('>') then begin
+                // The gap between signed keys can exceed BigInteger, but at least two slots share it.
+                AvailableSpace := ReqLine3."Line No.";
+                AvailableSpace -= PlanningLineNo;
+                LineSpacing[1] := Round(AvailableSpace / (1L + NoOfComponents), 1, '<');
+            end else
                 LineSpacing[1] := 10000;
         end else
-            if (PlanningLevel > 0) and (PlanningLevel < 50) then
-                LineSpacing[PlanningLevel + 1] := LineSpacing[PlanningLevel] div (1 + NoOfComponents);
+            LineSpacing[PlanningLevel + 1] := LineSpacing[PlanningLevel] div (1L + NoOfComponents);
 
         if PlanningComp.Find('-') then
             repeat
@@ -338,11 +346,8 @@ codeunit 99000809 "Planning Line Management"
                 OnCheckMultiLevelStructureOnAfterCalcThrowLineSpacingError(ReqLine2, LineSpacing, PlanningLineNo, ThrowLineSpacingError);
                 NextPlanningLineNo := PlanningLineNo;
                 NextPlanningLineNo += LineSpacing[PlanningLevel + 1];
-                if ThrowLineSpacingError or (NextPlanningLineNo > 2147483647) or (NextPlanningLineNo < -2147483647 - 1) then begin
-                    if PlanningResiliency then
-                        TempPlanningErrorLog.SetError(Text015, Database::"Requisition Line", ReqLine.GetPosition());
-                    Error(Text002);
-                end;
+                if ThrowLineSpacingError or (NextPlanningLineNo > 9223372036854775807L) or (NextPlanningLineNo < -9223372036854775807L - 1) then
+                    RaiseLineSpacingError(ReqLine2);
                 ReqLine3.Init();
                 ReqLine3.BlockDynamicTracking(Blocked);
                 ReqLine3."Worksheet Template Name" := ReqLine2."Worksheet Template Name";
@@ -416,6 +421,13 @@ codeunit 99000809 "Planning Line Management"
                 Calculate(ReqLine3, 1, CalcRouting, CalcComponents, PlanningLevel + 1);
                 ReqLine3.Modify();
             until PlanningComp.Next() = 0;
+    end;
+
+    local procedure RaiseLineSpacingError(RequisitionLine: Record "Requisition Line")
+    begin
+        if PlanningResiliency then
+            TempPlanningErrorLog.SetError(Text015, Database::"Requisition Line", RequisitionLine.GetPosition());
+        Error(Text002);
     end;
 
     local procedure InsertPlanningLine(var ReqLine: Record "Requisition Line")
@@ -577,7 +589,7 @@ codeunit 99000809 "Planning Line Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnCheckMultiLevelStructureOnAfterCalcThrowLineSpacingError(RequisitionLine: Record "Requisition Line"; var LineSpacing: array[50] of Integer; var PlanningLineNo: Integer; var ThrowLineSpacingError: Boolean)
+    local procedure OnCheckMultiLevelStructureOnAfterCalcThrowLineSpacingError(RequisitionLine: Record "Requisition Line"; var LineSpacing: array[50] of BigInteger; var PlanningLineNo: BigInteger; var ThrowLineSpacingError: Boolean)
     begin
     end;
 
@@ -597,7 +609,7 @@ codeunit 99000809 "Planning Line Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnCheckMultiLevelStructureOnAfterCalcShouldExitManufacturingPolicy(var RequisitionLine: Record "Requisition Line"; var ShouldExit: Boolean; PlanningLevel: Integer; var LineSpacing: array[50] of Integer; PlanningResiliency: Boolean; Blocked: Boolean; CalcRouting: Boolean; CalcComponents: Boolean; var TempPlanningErrorLog: Record "Planning Error Log" temporary)
+    local procedure OnCheckMultiLevelStructureOnAfterCalcShouldExitManufacturingPolicy(var RequisitionLine: Record "Requisition Line"; var ShouldExit: Boolean; PlanningLevel: Integer; var LineSpacing: array[50] of BigInteger; PlanningResiliency: Boolean; Blocked: Boolean; CalcRouting: Boolean; CalcComponents: Boolean; var TempPlanningErrorLog: Record "Planning Error Log" temporary)
     begin
     end;
 

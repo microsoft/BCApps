@@ -435,7 +435,7 @@ codeunit 5522 "Order Planning Mgt."
         Location: Record Location;
         TempReqLine: Record "Requisition Line" temporary;
         AvailableQtyBase: Decimal;
-        NextLineNo: Integer;
+        NextLineNo: BigInteger;
     begin
         ReqLine.TestField(Type, ReqLine.Type::Item);
         if ReqLine."Location Code" = '' then
@@ -456,9 +456,9 @@ codeunit 5522 "Order Planning Mgt."
                     AvailableQtyBase -= PromisedTransferQty(ReqLine, Location.Code);
 
                 if AvailableQtyBase > 0 then begin
-                    CalcNextLineNo(NextLineNo);
+                    CalcNextLineNo(ReqLine, NextLineNo);
                     TempReqLine := ReqLine;
-                    TempReqLine."Line No." += NextLineNo;
+                    TempReqLine."Line No." := NextLineNo;
                     TempReqLine."Transfer-from Code" := Location.Code;
 
                     if TempReqLine."Qty. per Unit of Measure" = 0 then
@@ -485,7 +485,7 @@ codeunit 5522 "Order Planning Mgt."
         end;
     end;
 
-    local procedure CalcNextLineNo(var NextLineNo: Integer)
+    local procedure CalcNextLineNo(ReqLine: Record "Requisition Line"; var NextLineNo: BigInteger)
     var
         IsHandled: Boolean;
     begin
@@ -494,7 +494,7 @@ codeunit 5522 "Order Planning Mgt."
         if IsHandled then
             exit;
 
-        NextLineNo += 10000;
+        NextLineNo := ReqLine.GetNextWorksheetLineNo(NextLineNo, 10000);
     end;
 
     local procedure PromisedTransferQty(ReqLine: Record "Requisition Line"; LocationCode: Code[10]): Decimal
@@ -561,7 +561,7 @@ codeunit 5522 "Order Planning Mgt."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCalcNextLineNo(var NextLineNo: Integer; var IsHandled: Boolean)
+    local procedure OnBeforeCalcNextLineNo(var NextLineNo: BigInteger; var IsHandled: Boolean)
     begin
     end;
 

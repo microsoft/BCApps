@@ -338,7 +338,7 @@ codeunit 99000875 "Prod. Order Availability Mgt."
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Calc. Item Availability", 'OnAfterGetSourceReferences', '', true, false)]
-    local procedure OnAfterGetSourceReferences(FromRecordID: RecordId; var SourceType: Integer; var SourceSubtype: Integer; var SourceID: Code[20]; var SourceRefNo: BigInteger; var IsHandled: Boolean; RecRef: RecordRef; var SourceProdOrderLine: Integer)
+    local procedure OnAfterGetSourceReferences(FromRecordID: RecordId; var SourceType: Integer; var SourceSubtype: Integer; var SourceID: Code[20]; var SourceRefNo: BigInteger; var IsHandled: Boolean; RecRef: RecordRef; var SourceProdOrderLine: BigInteger)
     var
         ProdOrderLine: Record "Prod. Order Line";
         ProdOrderComp: Record "Prod. Order Component";

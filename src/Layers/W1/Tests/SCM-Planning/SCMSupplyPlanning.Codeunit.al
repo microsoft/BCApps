@@ -7213,7 +7213,7 @@ codeunit 137054 "SCM Supply Planning"
         PurchaseLine.TestField("Order Date", OrderDate);
     end;
 
-    local procedure VerifyQuantityOnRequisitionLine(No: Code[20]; LineNo: Integer; Quantity: Decimal)
+    local procedure VerifyQuantityOnRequisitionLine(No: Code[20]; LineNo: BigInteger; Quantity: Decimal)
     begin
         FilterRequisitionLine(RequisitionLine, No);
         RequisitionLine.SetRange("Line No.", LineNo);

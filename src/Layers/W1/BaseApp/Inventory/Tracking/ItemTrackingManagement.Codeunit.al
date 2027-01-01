@@ -55,7 +55,7 @@ codeunit 6500 "Item Tracking Management"
         CachedItemTrackingCode: Record "Item Tracking Code";
         ConfirmManagement: Codeunit "Confirm Management";
         UOMMgt: Codeunit "Unit of Measure Management";
-        SourceProdOrderLineForFilter: Integer;
+        SourceProdOrderLineForFilter: BigInteger;
         DueDate: Date;
         Registering: Boolean;
         IsConsume: Boolean;
@@ -547,7 +547,7 @@ codeunit 6500 "Item Tracking Management"
         end;
     end;
 
-    procedure ComposeRowID(Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: Integer; RefNo: Integer): Text[250]
+    procedure ComposeRowID(Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: BigInteger; RefNo: BigInteger): Text[250]
     var
         StrArray: array[2] of Text[100];
         Pos: Integer;
