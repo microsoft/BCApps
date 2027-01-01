@@ -374,6 +374,406 @@ codeunit 144100 "ERM Fiscal LIFO"
           (100 * 20.0 + 50 * 40.0) / 150);
     end;
 
+    [Test]
+    [HandlerFunctions('CalculateEndYearCostsRequestPageHandler')]
+    [Scope('OnPrem')]
+    procedure IntermediateReferenceDateUsesPrevFiscalYearEndHistory()
+    var
+        Item: Record Item;
+        ItemCostingSetup: Record "Item Costing Setup";
+        ItemCostHistory: Record "Item Cost History";
+        ItemJournalLine: Record "Item Journal Line";
+        ReferenceDate: Date;
+    begin
+        // [SCENARIO 662874] Previous fiscal year history is used when Calculate End Year Costs is run for an intermediate reference date.
+        Initialize();
+        CreateAndUpdateItemCostingSetup(ItemCostingSetup."Components Valuation"::"Average Cost", false);
+
+        // [GIVEN] Purchased item with 100 pcs purchased by 10 LCY in the previous year, and the previous year closed as definitive.
+        CreateItemForReplenishmentSystem(Item, Item."Replenishment System"::Purchase);
+        CreateItemJournalLine(
+          ItemJournalLine, ItemJournalLine."Entry Type"::Purchase, Item."No.", CalcDate('<-1Y>', WorkDate()), 100, 10.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<-CY-1D>', WorkDate()), true);
+
+        // [GIVEN] 100 pcs purchased by 40 LCY at the beginning of the current year.
+        CreateItemJournalLine(
+          ItemJournalLine, ItemJournalLine."Entry Type"::Purchase, Item."No.", CalcDate('<-CY>', WorkDate()), 100, 40.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        // [WHEN] Run "Calculate End Year Costs" for an intermediate reference date in the current year.
+        ReferenceDate := CalcDate('<-CY+6M-1D>', WorkDate());
+        Commit();
+        RunCalculateEndYearCostsReport(ReferenceDate, false);
+
+        // [THEN] FIFO, LIFO and weighted average costs include the 100 pcs by 10 LCY from the previous year's history = 25 LCY.
+        VerifyFIFOAndLIFOCostsInItemCostHistory(Item."No.", ReferenceDate, (100 * 10.0 + 100 * 40.0) / 200, (100 * 10.0 + 100 * 40.0) / 200);
+        ItemCostHistory.Get(Item."No.", ReferenceDate);
+        ItemCostHistory.TestField("Weighted Average Cost", (100 * 10.0 + 100 * 40.0) / 200);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateEndYearCostsRequestPageHandler')]
+    [Scope('OnPrem')]
+    procedure LIFOForPurchItemDoesNotRevaluePrevYearEntriesAfterZeroStock()
+    var
+        Item: Record Item;
+        ItemCostingSetup: Record "Item Costing Setup";
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        // [SCENARIO 662874] LIFO cost does not count previous year purchases twice when the stock was zero in the previous year.
+        Initialize();
+        CreateAndUpdateItemCostingSetup(ItemCostingSetup."Components Valuation"::"Average Cost", false);
+
+        // [GIVEN] Purchased item. In the previous year the stock went to zero, then 100 pcs were purchased by 10 LCY.
+        // [GIVEN] The previous year is closed as definitive.
+        CreateItemForReplenishmentSystem(Item, Item."Replenishment System"::Purchase);
+        PostZeroStockInPreviousYear(Item."No.");
+        CreateItemJournalLine(
+          ItemJournalLine, ItemJournalLine."Entry Type"::Purchase, Item."No.", CalcDate('<-1Y>', WorkDate()), 100, 10.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<-CY-1D>', WorkDate()), true);
+
+        // [GIVEN] 50 pcs purchased by 40 LCY in the current year.
+        CreateItemJournalLine(
+          ItemJournalLine, ItemJournalLine."Entry Type"::Purchase, Item."No.", WorkDate(), 50, 40.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        // [WHEN] Run "Calculate End Year Costs" for the current year.
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<CY>', WorkDate()), false);
+
+        // [THEN] "LIFO Cost" = 20 LCY (100 pcs by 10 LCY from the previous year history, 50 pcs by 40 LCY from this year).
+        VerifyFIFOAndLIFOCostsInItemCostHistory(
+          Item."No.", CalcDate('<CY>', WorkDate()), (100 * 10.0 + 50 * 40.0) / 150, (100 * 10.0 + 50 * 40.0) / 150);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateEndYearCostsRequestPageHandler')]
+    [Scope('OnPrem')]
+    procedure LIFOForPurchItemKeepsLastKnownCostWithoutCurrentYearPurchases()
+    var
+        Item: Record Item;
+        ItemCostingSetup: Record "Item Costing Setup";
+        ItemCostHistory: Record "Item Cost History";
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        // [SCENARIO 662874] LIFO cost values stock increased without current year purchases at the last known purchase cost.
+        Initialize();
+        CreateAndUpdateItemCostingSetup(ItemCostingSetup."Components Valuation"::"Average Cost", false);
+
+        // [GIVEN] Purchased item. In the previous year the stock went to zero, then 100 pcs were purchased by 10 LCY.
+        // [GIVEN] The previous year is closed as definitive.
+        CreateItemForReplenishmentSystem(Item, Item."Replenishment System"::Purchase);
+        PostZeroStockInPreviousYear(Item."No.");
+        CreateItemJournalLine(
+          ItemJournalLine, ItemJournalLine."Entry Type"::Purchase, Item."No.", CalcDate('<-1Y>', WorkDate()), 100, 10.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<-CY-1D>', WorkDate()), true);
+
+        // [GIVEN] 50 pcs positive adjustment in the current year, no current year purchases.
+        CreateItemJournalLine(
+          ItemJournalLine, ItemJournalLine."Entry Type"::"Positive Adjmt.", Item."No.", WorkDate(), 50, 30.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        // [WHEN] Run "Calculate End Year Costs" for the current year.
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<CY>', WorkDate()), false);
+
+        // [THEN] "LIFO Cost" = 10 LCY (100 pcs from the previous year history and 50 pcs at the last known purchase cost of 10 LCY).
+        ItemCostHistory.Get(Item."No.", CalcDate('<CY>', WorkDate()));
+        ItemCostHistory.TestField("End Year Inventory", 150);
+        ItemCostHistory.TestField("LIFO Cost", 10.0);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateEndYearCostsRequestPageHandler')]
+    [Scope('OnPrem')]
+    procedure LIFOForProdItemWithPrevYearOutputAfterZeroStockNoDivisionByZero()
+    var
+        Item: Record Item;
+        ItemCostingSetup: Record "Item Costing Setup";
+        ItemCostHistory: Record "Item Cost History";
+    begin
+        // [SCENARIO 662874] Calculate End Year Costs does not fail with division by zero for a production item with output in the previous year after the stock was zero.
+        Initialize();
+        CreateAndUpdateItemCostingSetup(ItemCostingSetup."Components Valuation"::"Average Cost", false);
+
+        // [GIVEN] Production item. In the previous year the stock went to zero, then 100 pcs were output from production order "A".
+        // [GIVEN] The previous year is closed as definitive.
+        CreateItemForReplenishmentSystem(Item, Item."Replenishment System"::"Prod. Order");
+        PostZeroStockInPreviousYear(Item."No.");
+        CreateReleasedProdOrderAndPostOutput(Item."No.", 100, CalcDate('<-1Y>', WorkDate()), 0);
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<-CY-1D>', WorkDate()), true);
+
+        // [GIVEN] 50 pcs output from production order "B" in the current year.
+        CreateReleasedProdOrderAndPostOutput(Item."No.", 50, WorkDate(), 0);
+
+        // [WHEN] Run "Calculate End Year Costs" for the current year.
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<CY>', WorkDate()), false);
+
+        // [THEN] The report completes and Item Cost History is created with End Year Inventory = 150.
+        ItemCostHistory.Get(Item."No.", CalcDate('<CY>', WorkDate()));
+        ItemCostHistory.TestField("End Year Inventory", 150);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateEndYearCostsRequestPageHandler')]
+    [Scope('OnPrem')]
+    procedure LIFOForPurchItemWithoutPrevYearHistoryKeepsOpeningStock()
+    var
+        Item: Record Item;
+        ItemCostingSetup: Record "Item Costing Setup";
+        ItemCostHistory: Record "Item Cost History";
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        // [SCENARIO 662874] LIFO cost includes previous year purchases after the zero-stock point when no previous year history exists.
+        Initialize();
+        CreateAndUpdateItemCostingSetup(ItemCostingSetup."Components Valuation"::"Average Cost", false);
+
+        // [GIVEN] Purchased item without Item Cost History. In the previous year the stock went to zero, then 100 pcs were purchased by 10 LCY.
+        CreateItemForReplenishmentSystem(Item, Item."Replenishment System"::Purchase);
+        PostZeroStockInPreviousYear(Item."No.");
+        CreateItemJournalLine(
+          ItemJournalLine, ItemJournalLine."Entry Type"::Purchase, Item."No.", CalcDate('<-1Y>', WorkDate()), 100, 10.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        // [GIVEN] 50 pcs purchased by 40 LCY in the current year.
+        CreateItemJournalLine(
+          ItemJournalLine, ItemJournalLine."Entry Type"::Purchase, Item."No.", WorkDate(), 50, 40.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        // [WHEN] Run "Calculate End Year Costs" for the current year.
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<CY>', WorkDate()), false);
+
+        // [THEN] "LIFO Cost" = 20 LCY (100 pcs by 10 LCY from the previous year, 50 pcs by 40 LCY from this year).
+        ItemCostHistory.Get(Item."No.", CalcDate('<CY>', WorkDate()));
+        ItemCostHistory.TestField("LIFO Cost", (100 * 10.0 + 50 * 40.0) / 150);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateEndYearCostsRequestPageHandler')]
+    [Scope('OnPrem')]
+    procedure LIFOForProdItemWithoutPrevYearHistoryUsesPostedOutputCost()
+    var
+        Item: Record Item;
+        ItemCostingSetup: Record "Item Costing Setup";
+        ItemCostHistory: Record "Item Cost History";
+    begin
+        // [SCENARIO 662874] LIFO cost uses the posted cost of previous year output when no previous year history exists.
+        Initialize();
+        CreateAndUpdateItemCostingSetup(ItemCostingSetup."Components Valuation"::"Average Cost", false);
+
+        // [GIVEN] Production item without Item Cost History. In the previous year the stock went to zero, then 100 pcs were output from production order "A" by 10 LCY.
+        CreateItemForReplenishmentSystem(Item, Item."Replenishment System"::"Prod. Order");
+        PostZeroStockInPreviousYear(Item."No.");
+        SetItemUnitCost(Item, 10.0);
+        CreateReleasedProdOrderAndPostOutput(Item."No.", 100, CalcDate('<-1Y>', WorkDate()), 10.0);
+
+        // [GIVEN] 50 pcs output from production order "B" in the current year without component and routing costs.
+        CreateReleasedProdOrderAndPostOutput(Item."No.", 50, WorkDate(), 0);
+
+        // [WHEN] Run "Calculate End Year Costs" for the current year.
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<CY>', WorkDate()), false);
+
+        // [THEN] The report completes without division by zero, and "LIFO Cost" = 6.67 LCY (100 pcs by 10 LCY from order "A", 50 pcs by 0 LCY from order "B").
+        ItemCostHistory.Get(Item."No.", CalcDate('<CY>', WorkDate()));
+        ItemCostHistory.TestField("End Year Inventory", 150);
+        ItemCostHistory.TestField("LIFO Cost", (100 * 10.0 + 50 * 0) / 150);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateEndYearCostsRequestPageHandler')]
+    [Scope('OnPrem')]
+    procedure LIFOForProdItemWithoutPrevYearHistoryExcludesReversedOutput()
+    var
+        Item: Record Item;
+        ItemCostingSetup: Record "Item Costing Setup";
+        ItemCostHistory: Record "Item Cost History";
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        // [SCENARIO 662874] LIFO cost excludes previous year output that was reversed when no previous year history exists.
+        Initialize();
+        CreateAndUpdateItemCostingSetup(ItemCostingSetup."Components Valuation"::"Average Cost", false);
+
+        // [GIVEN] Production item without Item Cost History. In the previous year the stock went to zero.
+        CreateItemForReplenishmentSystem(Item, Item."Replenishment System"::"Prod. Order");
+        PostZeroStockInPreviousYear(Item."No.");
+
+        // [GIVEN] 100 pcs output from production order "A" by 20 LCY, then 100 pcs output from production order "B" by 10 LCY.
+        SetItemUnitCost(Item, 20.0);
+        CreateReleasedProdOrderWithOutput(ProdOrderLine, Item."No.", 100, CalcDate('<-1Y>', WorkDate()));
+        SetItemUnitCost(Item, 10.0);
+        CreateReleasedProdOrderAndPostOutput(Item."No.", 100, CalcDate('<-1Y>', WorkDate()), 0);
+
+        // [GIVEN] The output of production order "A" is reversed in the previous year.
+        ReverseOutput(ProdOrderLine, 100, CalcDate('<-1Y>', WorkDate()));
+
+        // [GIVEN] 100 pcs output from production order "C" in the current year without component and routing costs.
+        CreateReleasedProdOrderAndPostOutput(Item."No.", 100, WorkDate(), 0);
+
+        // [WHEN] Run "Calculate End Year Costs" for the current year.
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<CY>', WorkDate()), false);
+
+        // [THEN] "LIFO Cost" = 5 LCY (100 pcs by 10 LCY from order "B", 100 pcs by 0 LCY from order "C"). Reversed order "A" is excluded.
+        ItemCostHistory.Get(Item."No.", CalcDate('<CY>', WorkDate()));
+        ItemCostHistory.TestField("End Year Inventory", 200);
+        ItemCostHistory.TestField("LIFO Cost", (100 * 10.0 + 100 * 0) / 200);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateEndYearCostsRequestPageHandler')]
+    [Scope('OnPrem')]
+    procedure LIFOForProdItemWithoutPrevYearHistoryExcludesCurrentYearReversalOfPrevYearOutput()
+    var
+        Item: Record Item;
+        ItemCostingSetup: Record "Item Costing Setup";
+        ItemCostHistory: Record "Item Cost History";
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        // [SCENARIO 662874] LIFO cost excludes previous year output reversed in the current year when no previous year history exists.
+        Initialize();
+        CreateAndUpdateItemCostingSetup(ItemCostingSetup."Components Valuation"::"Average Cost", false);
+
+        // [GIVEN] Production item without Item Cost History. In the previous year the stock went to zero, then 100 pcs were output from production order "A" by 10 LCY.
+        CreateItemForReplenishmentSystem(Item, Item."Replenishment System"::"Prod. Order");
+        PostZeroStockInPreviousYear(Item."No.");
+        SetItemUnitCost(Item, 10.0);
+        CreateReleasedProdOrderWithOutput(ProdOrderLine, Item."No.", 100, CalcDate('<-1Y>', WorkDate()));
+
+        // [GIVEN] 50 pcs of the output of production order "A" are reversed in the current year.
+        ReverseOutput(ProdOrderLine, 50, WorkDate());
+
+        // [GIVEN] 50 pcs output from production order "B" in the current year without component and routing costs.
+        CreateReleasedProdOrderAndPostOutput(Item."No.", 50, WorkDate(), 0);
+
+        // [WHEN] Run "Calculate End Year Costs" for the current year.
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<CY>', WorkDate()), false);
+
+        // [THEN] "LIFO Cost" = 5 LCY (50 remaining pcs by 10 LCY from order "A", 50 pcs by 0 LCY from order "B").
+        ItemCostHistory.Get(Item."No.", CalcDate('<CY>', WorkDate()));
+        ItemCostHistory.TestField("End Year Inventory", 100);
+        ItemCostHistory.TestField("LIFO Cost", (50 * 10.0 + 50 * 0) / 100);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateEndYearCostsRequestPageHandler')]
+    [Scope('OnPrem')]
+    procedure LIFOForProdItemWithoutPrevYearHistoryValuesRemainingStockAfterSkippedReversedOutput()
+    var
+        Item: Record Item;
+        ItemCostingSetup: Record "Item Costing Setup";
+        ItemCostHistory: Record "Item Cost History";
+        ItemJournalLine: Record "Item Journal Line";
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        // [SCENARIO 662874] LIFO cost values the remaining stock at the last non-reversed output when reversed output entries come last.
+        Initialize();
+        CreateAndUpdateItemCostingSetup(ItemCostingSetup."Components Valuation"::"Average Cost", false);
+
+        // [GIVEN] Production item without Item Cost History. In the previous year the stock went to zero.
+        CreateItemForReplenishmentSystem(Item, Item."Replenishment System"::"Prod. Order");
+        PostZeroStockInPreviousYear(Item."No.");
+
+        // [GIVEN] 100 pcs output from production order "A" by 10 LCY, then 100 pcs output from production order "B" by 10 LCY in the previous year.
+        SetItemUnitCost(Item, 10.0);
+        CreateReleasedProdOrderAndPostOutput(Item."No.", 100, CalcDate('<-1Y>', WorkDate()), 0);
+        CreateReleasedProdOrderWithOutput(ProdOrderLine, Item."No.", 100, CalcDate('<-1Y>', WorkDate()));
+
+        // [GIVEN] The output of production order "B" is reversed in the current year.
+        ReverseOutput(ProdOrderLine, 100, WorkDate());
+
+        // [GIVEN] Positive adjustment of 50 pcs by 10 LCY in the current year.
+        CreateItemJournalLine(ItemJournalLine, ItemJournalLine."Entry Type"::"Positive Adjmt.", Item."No.", WorkDate(), 50, 10.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        // [WHEN] Run "Calculate End Year Costs" for the current year.
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<CY>', WorkDate()), false);
+
+        // [THEN] "LIFO Cost" = 10 LCY. All 150 pcs are valued at the cost of order "A", the last output that is not reversed.
+        ItemCostHistory.Get(Item."No.", CalcDate('<CY>', WorkDate()));
+        ItemCostHistory.TestField("End Year Inventory", 150);
+        ItemCostHistory.TestField("LIFO Cost", 10.0);
+    end;
+
+    local procedure PostZeroStockInPreviousYear(ItemNo: Code[20])
+    var
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        CreateItemJournalLine(
+          ItemJournalLine, ItemJournalLine."Entry Type"::"Positive Adjmt.", ItemNo, CalcDate('<-1Y>', WorkDate()), 10, 0.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        CreateItemJournalLine(
+          ItemJournalLine, ItemJournalLine."Entry Type"::"Negative Adjmt.", ItemNo, CalcDate('<-1Y>', WorkDate()), 10, 0.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+    end;
+
+    local procedure CreateReleasedProdOrderAndPostOutput(ItemNo: Code[20]; Qty: Decimal; PostingDate: Date; UnitCost: Decimal)
+    var
+        ProductionOrder: Record "Production Order";
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        LibraryManufacturing.CreateProductionOrder(
+          ProductionOrder, ProductionOrder.Status::Released, ProductionOrder."Source Type"::Item, ItemNo, Qty);
+        LibraryManufacturing.RefreshProdOrder(ProductionOrder, false, true, true, true, false);
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.FindFirst();
+        LibraryManufacturing.PostOutput(ProdOrderLine, Qty, PostingDate, UnitCost);
+    end;
+
+    local procedure CreateReleasedProdOrderWithOutput(var ProdOrderLine: Record "Prod. Order Line"; ItemNo: Code[20]; Qty: Decimal; PostingDate: Date)
+    var
+        ProductionOrder: Record "Production Order";
+    begin
+        LibraryManufacturing.CreateProductionOrder(
+          ProductionOrder, ProductionOrder.Status::Released, ProductionOrder."Source Type"::Item, ItemNo, Qty);
+        LibraryManufacturing.RefreshProdOrder(ProductionOrder, false, true, true, true, false);
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.FindFirst();
+        LibraryManufacturing.PostOutput(ProdOrderLine, Qty, PostingDate, 0);
+    end;
+
+    local procedure ReverseOutput(ProdOrderLine: Record "Prod. Order Line"; Qty: Decimal; PostingDate: Date)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ItemJournalBatch: Record "Item Journal Batch";
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+        ItemLedgerEntry.SetRange("Order Type", ItemLedgerEntry."Order Type"::Production);
+        ItemLedgerEntry.SetRange("Order No.", ProdOrderLine."Prod. Order No.");
+        ItemLedgerEntry.SetRange("Order Line No.", ProdOrderLine."Line No.");
+        ItemLedgerEntry.SetRange(Positive, true);
+        ItemLedgerEntry.FindFirst();
+        LibraryManufacturing.CreateOutputJournalLine(ItemJournalBatch, ProdOrderLine, PostingDate, -Qty, 0);
+        ItemJournalLine.SetRange("Journal Template Name", ItemJournalBatch."Journal Template Name");
+        ItemJournalLine.SetRange("Journal Batch Name", ItemJournalBatch.Name);
+        ItemJournalLine.FindFirst();
+        ItemJournalLine.Validate("Applies-to Entry", ItemLedgerEntry."Entry No.");
+        ItemJournalLine.Modify(true);
+        LibraryInventory.PostItemJournalBatch(ItemJournalBatch);
+    end;
+
+    local procedure SetItemUnitCost(var Item: Record Item; UnitCost: Decimal)
+    begin
+        // Output is valued at the item unit cost; Validate is not used because the item already has ledger entries.
+        Item.Get(Item."No.");
+        Item."Unit Cost" := UnitCost;
+        Item.Modify();
+    end;
+
     local procedure Initialize()
     var
         ItemCostHistory: Record "Item Cost History";
