@@ -322,6 +322,8 @@ page 7000005 "Docs. in Posted BG Subform"
         if not PostedDoc.Find('=><') then
             exit;
 
+        OnSettleDocsOnAfterSetSelectionFilter(PostedDoc);
+
         PostedDoc.SetRange(Status, PostedDoc.Status::Open);
         if not PostedDoc.Find('-') then
             Error(
@@ -466,6 +468,11 @@ page 7000005 "Docs. in Posted BG Subform"
     procedure ShowDimension()
     begin
         Rec.ShowDimensions();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnSettleDocsOnAfterSetSelectionFilter(var PostedCarteraDoc: Record "Posted Cartera Doc.")
+    begin
     end;
 }
 
