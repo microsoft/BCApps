@@ -951,20 +951,27 @@ table 8059 "Subscription Line"
     var
         Currency2: Record Currency;
     begin
-        if ((Rec."Currency Factor" = 0) and (Rec."Currency Code" = '')) then
+        if ((Rec."Currency Factor" = 0) and (Rec."Currency Code" = '')) then begin
+            ResetAmountsFromLCY();
             exit;
+        end;
         Currency2.Initialize("Currency Code");
         Rec.Validate("Calculation Base Amount", Round(CurrExchRate.ExchangeAmtLCYToFCY("Currency Factor Date", "Currency Code", "Calculation Base Amount (LCY)", "Currency Factor"), Currency2."Unit-Amount Rounding Precision"));
     end;
 
     internal procedure ResetAmountsAndCurrencyFromLCY()
     begin
+        ResetAmountsFromLCY();
+        Rec.SetCurrencyData(0, 0D, '');
+    end;
+
+    local procedure ResetAmountsFromLCY()
+    begin
         Rec.Price := Rec."Price (LCY)";
         Rec.Amount := Rec."Amount (LCY)";
         Rec."Discount Amount" := Rec."Discount Amount (LCY)";
         Rec."Calculation Base Amount" := Rec."Calculation Base Amount (LCY)";
         Rec."Unit Cost" := Rec."Unit Cost (LCY)";
-        Rec.SetCurrencyData(0, 0D, '');
     end;
 
     internal procedure SetLCYFields(IncludeUnitCost: Boolean)

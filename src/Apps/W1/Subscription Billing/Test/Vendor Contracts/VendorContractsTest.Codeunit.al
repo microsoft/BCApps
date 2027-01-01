@@ -186,6 +186,36 @@ codeunit 148154 "Vendor Contracts Test"
     end;
 
     [Test]
+    procedure CheckSubscriptionLineAmountsConvertedToLCYOnAssignmentToVendorContractWithoutCurrency()
+    var
+        SubscriptionLine: Record "Subscription Line";
+        SubscriptionLineBefore: Record "Subscription Line";
+    begin
+        // [SCENARIO] Amounts of a Subscription Line in foreign currency are converted to LCY when the line is assigned to a Vendor Subscription Contract without Currency Code
+        Initialize();
+
+        // [GIVEN] Vendor Subscription Line in foreign currency (exchange rate not 1:1), not assigned to a contract
+        SetupServiceObjectForNewItemWithServiceCommitment(false, false);
+        SubscriptionLine.SetRange("Subscription Header No.", ServiceObject."No.");
+        SubscriptionLine.SetRange(Partner, Enum::"Service Partner"::Vendor);
+        SubscriptionLine.SetRange("Invoicing via", Enum::"Invoicing Via"::Contract);
+        SubscriptionLine.FindFirst();
+        ContractTestLibrary.SetForeignCurrencyOnSubscriptionLine(SubscriptionLine);
+        SubscriptionLineBefore := SubscriptionLine;
+
+        // [GIVEN] Vendor Subscription Contract without Currency Code
+        ContractTestLibrary.CreateVendorContract(VendorContract, Vendor."No.");
+        AssertThat.AreEqual('', VendorContract."Currency Code", VendorContract.FieldCaption("Currency Code"));
+
+        // [WHEN] Subscription Line is assigned to the contract
+        VendorContract.CreateVendorContractLineFromServiceCommitment(SubscriptionLine, VendorContract."No.", VendorContractLine);
+
+        // [THEN] Currency data is cleared and amounts are taken over from the LCY amounts
+        SubscriptionLine.Get(SubscriptionLine."Entry No.");
+        ContractTestLibrary.TestSubscriptionLineAmountsConvertedToLCY(SubscriptionLine, SubscriptionLineBefore);
+    end;
+
+    [Test]
     [HandlerFunctions('ExchangeRateSelectionModalPageHandler,MessageHandler')]
     procedure CheckServiceObjectDescriptionInVendorContractLines()
     begin

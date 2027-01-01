@@ -410,6 +410,63 @@ codeunit 148155 "Contracts Test"
     end;
 
     [Test]
+    procedure CheckSubscriptionLineAmountsConvertedToLCYOnAssignmentToCustomerContractWithoutCurrency()
+    var
+        Customer: Record Customer;
+        CustomerContract: Record "Customer Subscription Contract";
+        CustomerContractLine: Record "Cust. Sub. Contract Line";
+        ServiceObject: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
+        SubscriptionLineBefore: Record "Subscription Line";
+    begin
+        // [SCENARIO] Amounts of a Subscription Line in foreign currency are converted to LCY when the line is assigned to a Customer Subscription Contract without Currency Code
+        Initialize();
+
+        // [GIVEN] Customer Subscription Line in foreign currency (exchange rate not 1:1), not assigned to a contract
+        SetupServiceObjectForNewItemWithServiceCommitment(Customer, ServiceObject, false, false);
+        FindSubscriptionLineInvoicedViaContract(SubscriptionLine, ServiceObject."No.");
+        ContractTestLibrary.SetForeignCurrencyOnSubscriptionLine(SubscriptionLine);
+        SubscriptionLineBefore := SubscriptionLine;
+
+        // [GIVEN] Customer Subscription Contract without Currency Code
+        ContractTestLibrary.CreateCustomerContract(CustomerContract, Customer."No.");
+        Assert.AreEqual('', CustomerContract."Currency Code", CustomerContract.FieldCaption("Currency Code"));
+
+        // [WHEN] Subscription Line is assigned to the contract
+        CustomerContract.CreateCustomerContractLineFromServiceCommitment(SubscriptionLine, CustomerContract."No.", CustomerContractLine);
+
+        // [THEN] Currency data is cleared and amounts are taken over from the LCY amounts
+        SubscriptionLine.Get(SubscriptionLine."Entry No.");
+        ContractTestLibrary.TestSubscriptionLineAmountsConvertedToLCY(SubscriptionLine, SubscriptionLineBefore);
+    end;
+
+    [Test]
+    procedure CheckSubscriptionLineAmountsConvertedToLCYOnRemovingCurrencyCode()
+    var
+        Customer: Record Customer;
+        ServiceObject: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
+        SubscriptionLineBefore: Record "Subscription Line";
+    begin
+        // [SCENARIO] Amounts of a Subscription Line in foreign currency are converted to LCY when the Currency Code on the line is removed
+        Initialize();
+
+        // [GIVEN] Customer Subscription Line in foreign currency (exchange rate not 1:1)
+        SetupServiceObjectForNewItemWithServiceCommitment(Customer, ServiceObject, false, false);
+        FindSubscriptionLineInvoicedViaContract(SubscriptionLine, ServiceObject."No.");
+        ContractTestLibrary.SetForeignCurrencyOnSubscriptionLine(SubscriptionLine);
+        SubscriptionLineBefore := SubscriptionLine;
+
+        // [WHEN] Currency Code on the Subscription Line is removed
+        SubscriptionLine.Validate("Currency Code", '');
+        SubscriptionLine.Modify(false);
+
+        // [THEN] Currency data is cleared and amounts are taken over from the LCY amounts
+        SubscriptionLine.Get(SubscriptionLine."Entry No.");
+        ContractTestLibrary.TestSubscriptionLineAmountsConvertedToLCY(SubscriptionLine, SubscriptionLineBefore);
+    end;
+
+    [Test]
     [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,MessageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
     procedure CheckTransferOfDetailOverviewToSalesInvoice()
     var
@@ -2394,6 +2451,13 @@ codeunit 148155 "Contracts Test"
                 end;
             until BillingLine.Next() = 0;
         exit(DocumentsCount);
+    end;
+
+    local procedure FindSubscriptionLineInvoicedViaContract(var SubscriptionLine: Record "Subscription Line"; ServiceObjectNo: Code[20])
+    begin
+        SubscriptionLine.SetRange("Subscription Header No.", ServiceObjectNo);
+        SubscriptionLine.SetRange("Invoicing via", Enum::"Invoicing Via"::Contract);
+        SubscriptionLine.FindFirst();
     end;
 
     local procedure GetTotalServiceAmountFromServiceCommitments(Currency: Record Currency; ServiceObjectNo: Code[20]; ServiceObject1: Record "Subscription Header"): Decimal
