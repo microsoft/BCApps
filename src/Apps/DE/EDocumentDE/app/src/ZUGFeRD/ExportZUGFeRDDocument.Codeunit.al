@@ -1033,7 +1033,8 @@ codeunit 13917 "Export ZUGFeRD Document"
         InsertInvDiscountAllowanceCharge(SettlementElement, SalesInvLine, LineDiscAmount, LineAmounts);
         InsertItemChargeAllowanceCharges(SettlementElement, SalesInvLine);
 
-        InsertPaymentTerms(SettlementElement, SalesInvHeader."Payment Terms Code", SalesInvHeader."Due Date", GetDirectDebitMandateID(SalesInvHeader."Payment Method Code", SalesInvHeader."Direct Debit Mandate ID"));
+        InsertPaymentTerms(SettlementElement, SalesInvHeader."Payment Terms Code", SalesInvHeader."Due Date",
+            GetDirectDebitMandateID(SalesInvHeader."Payment Method Code", SalesInvHeader."Direct Debit Mandate ID"), EDocumentDEHelper.GetInvoicePaymentTerms(SalesInvHeader, LineAmounts));
         GetDocumentLevelItemChargeTotals(SalesInvLine, ItemChargeTotalAmount, ItemChargeAllowanceTotalAmount);
         MonetarySummationElement := XmlElement.Create('SpecifiedTradeSettlementHeaderMonetarySummation', XmlNamespaceRAM);
         MonetarySummationElement.Add(XmlElement.Create('LineTotalAmount', XmlNamespaceRAM, FormatDecimal(LineAmounts.Get(SalesInvLine.FieldName(Amount)) + LineAmounts.Get(SalesInvLine.FieldName("Inv. Discount Amount")) - ItemChargeTotalAmount + ItemChargeAllowanceTotalAmount)));
@@ -1064,7 +1065,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         InsertInvDiscountAllowanceCharge(SettlementElement, SalesCrMemoLine, LineDiscAmount, LineAmounts);
         InsertItemChargeAllowanceCharges(SettlementElement, SalesCrMemoLine);
 
-        InsertPaymentTerms(SettlementElement, SalesCrMemoHeader."Payment Terms Code", SalesCrMemoHeader."Due Date", '');
+        InsertPaymentTerms(SettlementElement, SalesCrMemoHeader."Payment Terms Code", SalesCrMemoHeader."Due Date", '', '');
         GetDocumentLevelItemChargeTotals(SalesCrMemoLine, ItemChargeTotalAmount, ItemChargeAllowanceTotalAmount);
         MonetarySummationElement := XmlElement.Create('SpecifiedTradeSettlementHeaderMonetarySummation', XmlNamespaceRAM);
         MonetarySummationElement.Add(XmlElement.Create('LineTotalAmount', XmlNamespaceRAM, FormatDecimal(LineAmounts.Get(SalesCrMemoLine.FieldName(Amount)) + LineAmounts.Get(SalesCrMemoLine.FieldName("Inv. Discount Amount")) - ItemChargeTotalAmount + ItemChargeAllowanceTotalAmount)));
@@ -1451,19 +1452,18 @@ codeunit 13917 "Export ZUGFeRD Document"
         exit('');
     end;
 
-    local procedure InsertPaymentTerms(var RootXMLNode: XmlElement; PaymentTermsCode: Code[10]; DueDate: Date; DirectDebitMandateID: Code[35])
+    local procedure InsertPaymentTerms(var RootXMLNode: XmlElement; PaymentTermsCode: Code[10]; DueDate: Date; DirectDebitMandateID: Code[35]; InvoicePaymentTerms: Text)
     var
         PaymentTerms: Record "Payment Terms";
         PaymentTermsElement: XmlElement;
-        PaymentTermsDescriptionElement: XmlElement;
         DueDateElement: XmlElement;
     begin
         PaymentTermsElement := XmlElement.Create('SpecifiedTradePaymentTerms', XmlNamespaceRAM);
-        if PaymentTermsCode <> '' then
-            if PaymentTerms.Get(PaymentTermsCode) then begin
-                PaymentTermsDescriptionElement := XmlElement.Create('Description', XmlNamespaceRAM, PaymentTerms.Description);
-                PaymentTermsElement.Add(PaymentTermsDescriptionElement);
-            end;
+        if InvoicePaymentTerms <> '' then
+            PaymentTermsElement.Add(XmlElement.Create('Description', XmlNamespaceRAM, InvoicePaymentTerms))
+        else
+            if (PaymentTermsCode <> '') and PaymentTerms.Get(PaymentTermsCode) then
+                PaymentTermsElement.Add(XmlElement.Create('Description', XmlNamespaceRAM, PaymentTerms.Description));
 
         if DueDate <> 0D then begin
             DueDateElement := XmlElement.Create('DueDateDateTime', XmlNamespaceRAM);

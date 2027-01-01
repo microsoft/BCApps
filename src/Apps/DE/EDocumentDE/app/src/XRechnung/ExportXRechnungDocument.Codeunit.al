@@ -209,7 +209,7 @@ codeunit 13916 "Export XRechnung Document"
         InsertAccountingCustomerParty(RootXMLNode, SalesInvoiceHeader);
         InsertDelivery(RootXMLNode, SalesInvoiceHeader);
         InsertPaymentMeans(RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code", SalesInvoiceHeader."Direct Debit Mandate ID");
-        InsertPaymentTerms(RootXMLNode, SalesInvoiceHeader."Payment Terms Code");
+        InsertPaymentTerms(RootXMLNode, SalesInvoiceHeader."Payment Terms Code", EDocumentDEHelper.GetInvoicePaymentTerms(SalesInvoiceHeader, LineAmounts));
         InsertVATAmounts(SalesInvLine, LineVATAmount, LineAmount, LineDiscAmount, SalesInvoiceHeader."Prices Including VAT", Currency);
         InsertInvDiscountAllowanceCharge(LineAmounts, SalesInvLine, CurrencyCode, RootXMLNode, LineDiscAmount, LineAmount, Currency."Amount Rounding Precision");
         InsertItemChargeAllowanceCharges(RootXMLNode, SalesInvLine, CurrencyCode);
@@ -266,7 +266,7 @@ codeunit 13916 "Export XRechnung Document"
         InsertAccountingCustomerParty(RootXMLNode, SalesCrMemoHeader);
         InsertDelivery(RootXMLNode, SalesCrMemoHeader);
         InsertPaymentMeans(RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code", '');
-        InsertPaymentTerms(RootXMLNode, SalesCrMemoHeader."Payment Terms Code");
+        InsertPaymentTerms(RootXMLNode, SalesCrMemoHeader."Payment Terms Code", '');
         InsertVATAmounts(SalesCrMemoLine, LineVATAmount, LineAmount, LineDiscAmount, SalesCrMemoHeader."Prices Including VAT", Currency);
         InsertInvDiscountAllowanceCharge(LineAmounts, SalesCrMemoLine, CurrencyCode, RootXMLNode, LineDiscAmount, LineAmount, Currency."Amount Rounding Precision");
         InsertItemChargeAllowanceCharges(RootXMLNode, SalesCrMemoLine, CurrencyCode);
@@ -329,7 +329,7 @@ codeunit 13916 "Export XRechnung Document"
         InsertAccountingCustomerParty(RootXMLNode, SalesInvoiceHeader);
         InsertDelivery(RootXMLNode, SalesInvoiceHeader);
         InsertPaymentMeans(RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code", SalesInvoiceHeader."Direct Debit Mandate ID");
-        InsertPaymentTerms(RootXMLNode, SalesInvoiceHeader."Payment Terms Code");
+        InsertPaymentTerms(RootXMLNode, SalesInvoiceHeader."Payment Terms Code", EDocumentDEHelper.GetInvoicePaymentTerms(SalesInvoiceHeader, LineAmounts));
         InsertVATAmounts(TempSalesInvLine, LineVATAmount, LineAmount, LineDiscAmount, SalesInvoiceHeader."Prices Including VAT", Currency);
         InsertInvDiscountAllowanceCharge(LineAmounts, TempSalesInvLine, CurrencyCode, RootXMLNode, LineDiscAmount, LineAmount, Currency."Amount Rounding Precision");
         InsertTaxTotal(RootXMLNode, TempSalesInvLine, CurrencyCode, LineAmount, LineVATAmount);
@@ -396,7 +396,7 @@ codeunit 13916 "Export XRechnung Document"
         InsertAccountingCustomerParty(RootXMLNode, SalesCrMemoHeader);
         InsertDelivery(RootXMLNode, SalesCrMemoHeader);
         InsertPaymentMeans(RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code", '');
-        InsertPaymentTerms(RootXMLNode, SalesCrMemoHeader."Payment Terms Code");
+        InsertPaymentTerms(RootXMLNode, SalesCrMemoHeader."Payment Terms Code", '');
         InsertVATAmounts(TempSalesCrMemoLine, LineVATAmount, LineAmount, LineDiscAmount, SalesCrMemoHeader."Prices Including VAT", Currency);
         InsertInvDiscountAllowanceCharge(LineAmounts, TempSalesCrMemoLine, CurrencyCode, RootXMLNode, LineDiscAmount, LineAmount, Currency."Amount Rounding Precision");
         InsertTaxTotal(RootXMLNode, TempSalesCrMemoLine, CurrencyCode, LineAmount, LineVATAmount);
@@ -1252,16 +1252,19 @@ codeunit 13916 "Export XRechnung Document"
         RootElement.Add(FinancialInstitutionBranchElement);
     end;
 
-    local procedure InsertPaymentTerms(var RootXMLNode: XmlElement; PaymentTermsCode: Code[10])
+    local procedure InsertPaymentTerms(var RootXMLNode: XmlElement; PaymentTermsCode: Code[10]; InvoicePaymentTerms: Text)
     var
         PaymentTerms: Record "Payment Terms";
         PaymentTermsElement: XmlElement;
     begin
-        if PaymentTermsCode = '' then
+        if (PaymentTermsCode = '') and (InvoicePaymentTerms = '') then
             exit;
         PaymentTermsElement := XmlElement.Create('PaymentTerms', XmlNamespaceCAC);
-        if PaymentTerms.Get(PaymentTermsCode) then
-            PaymentTermsElement.Add(XmlElement.Create('Note', XmlNamespaceCBC, PaymentTerms.Description));
+        if InvoicePaymentTerms <> '' then
+            PaymentTermsElement.Add(XmlElement.Create('Note', XmlNamespaceCBC, InvoicePaymentTerms))
+        else
+            if PaymentTerms.Get(PaymentTermsCode) then
+                PaymentTermsElement.Add(XmlElement.Create('Note', XmlNamespaceCBC, PaymentTerms.Description));
         RootXMLNode.Add(PaymentTermsElement);
     end;
 
