@@ -224,6 +224,107 @@ codeunit 139595 "Report Layouts Test"
     end;
 
     [Test]
+    [HandlerFunctions('MessageHandlerValidateLayout')]
+    procedure TestValidateValidWordLayout()
+    begin
+        ValidateSavedLayoutTestCore('Word', false);
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandlerValidateLayout')]
+    procedure TestValidateValidExcelLayout()
+    begin
+        ValidateSavedLayoutTestCore('Excel', false);
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandlerValidateLayout')]
+    procedure TestValidateValidRDLCLayout()
+    begin
+        ValidateSavedLayoutTestCore('RDLC', false);
+    end;
+
+    [Test]
+    procedure TestValidateInvalidWordLayoutPreservesErrorInfo()
+    begin
+        ValidateSavedLayoutTestCore('Word', true);
+    end;
+
+    [Test]
+    procedure TestValidateInvalidRDLCLayoutPreservesErrorInfo()
+    begin
+        ValidateSavedLayoutTestCore('RDLC', true);
+    end;
+
+    [Test]
+    procedure TestValidateInvalidExcelLayoutPreservesErrorInfo()
+    begin
+        ValidateSavedLayoutTestCore('Excel', true);
+    end;
+
+    [Test]
+    procedure TestValidateExternalLayoutRemainsUnsupported()
+    var
+        TenantReportLayout: Record "Tenant Report Layout";
+        ReportLayoutList: Record "Report Layout List";
+        LayoutBlob: Codeunit "Temp Blob";
+        ReportLayoutsPage: TestPage "Report Layouts";
+    begin
+        EnsureNewLayoutsAreCleaned();
+        CreateLayoutBlob('External', LayoutBlob);
+        InsertLayoutForFileTest('External', NewLayoutNameTxt, '', true, LayoutBlob, TenantReportLayout);
+        OpenFileTestLayout(ReportLayoutsPage, ReportLayoutList);
+
+        asserterror ReportLayoutsPage.ValidateLayout.Invoke();
+
+        Assert.ExpectedError('Layout validation is not supported for this layout format.');
+        ReportLayoutsPage.Close();
+    end;
+
+    local procedure ValidateSavedLayoutTestCore(LayoutFormat: Text; CorruptLayout: Boolean)
+    var
+        TenantReportLayout: Record "Tenant Report Layout";
+        TenantMedia: Record "Tenant Media";
+        ReportLayoutList: Record "Report Layout List";
+        LayoutBlob: Codeunit "Temp Blob";
+        ReportLayoutValidation: Codeunit "Report Layout Validation";
+        ReportLayoutsPage: TestPage "Report Layouts";
+        ValidationError: ErrorInfo;
+        LayoutOutStream: OutStream;
+    begin
+        EnsureNewLayoutsAreCleaned();
+        CreateLayoutBlob(LayoutFormat, LayoutBlob);
+        InsertLayoutForFileTest(LayoutFormat, NewLayoutNameTxt, '', true, LayoutBlob, TenantReportLayout);
+        if CorruptLayout then begin
+            TenantMedia.Get(TenantReportLayout.Layout.MediaId());
+            TenantMedia.Content.CreateOutStream(LayoutOutStream, TextEncoding::UTF8);
+            LayoutOutStream.WriteText('Not a report layout');
+            TenantMedia.Modify();
+        end;
+        OpenFileTestLayout(ReportLayoutsPage, ReportLayoutList);
+
+        if not CorruptLayout then begin
+            ValidationError := ErrorInfo.Create('Previous validation error', true);
+            Assert.IsTrue(ReportLayoutValidation.ValidateLayout(ReportLayoutList."Report ID", ReportLayoutList.SystemId, ValidationError), 'The native API must accept valid layouts.');
+            Assert.AreEqual('', ValidationError.Message(), 'Successful validation must clear previous error information.');
+            ReportLayoutsPage.ValidateLayout.Invoke();
+            ReportLayoutsPage.Close();
+            exit;
+        end;
+
+        Assert.IsFalse(ReportLayoutValidation.ValidateLayout(ReportLayoutList."Report ID", ReportLayoutList.SystemId, ValidationError), 'The native API must reject malformed layouts.');
+        Assert.IsTrue(ValidationError.DetailedMessage() <> '', 'Technical validation details must be retained.');
+        Assert.AreNotEqual(ValidationError.Message(), ValidationError.DetailedMessage(), 'Technical details must not replace the friendly message.');
+        Assert.IsFalse(ValidationError.Collectible(), 'Layout validation errors must not be collectible.');
+
+        asserterror ReportLayoutsPage.ValidateLayout.Invoke();
+
+        Assert.ExpectedError(StrSubstNo('Errors were detected in the %1 layout.', LayoutFormat));
+        Assert.AreEqual(GetLastErrorText(), ValidationError.Message(), 'The friendly message must be shown to the user.');
+        ReportLayoutsPage.Close();
+    end;
+
+    [Test]
     [HandlerFunctions('ImportLayoutModalHandler')]
     procedure TestImportRDLCLayout()
     begin
