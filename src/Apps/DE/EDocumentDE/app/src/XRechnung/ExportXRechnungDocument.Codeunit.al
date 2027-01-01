@@ -1548,7 +1548,6 @@ codeunit 13916 "Export XRechnung Document"
     local procedure InsertAccountingCustomerParty(var RootXMLNode: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header")
     var
         BillToAddress: Record "Standard Address";
-        Customer: Record Customer;
         VATRegNo: Text[20];
         CustomerGLN: Code[13];
         CustomerRegistrationNo: Text[50];
@@ -1567,15 +1566,11 @@ codeunit 13916 "Export XRechnung Document"
         BillToAddress."Post Code" := SalesInvoiceHeader."Bill-to Post Code";
         BillToAddress."Country/Region Code" := SalesInvoiceHeader."Bill-to Country/Region Code";
 
-        if Customer.Get(SalesInvoiceHeader."Sell-to Customer No.") then;
-        if Customer."Use GLN in Electronic Document" then
-            CustomerGLN := Customer.GLN;
-        if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
-            CustomerRegistrationNo := Customer."Registration Number";
+        GetBuyerIdentifiers(SalesInvoiceHeader."Bill-to Customer No.", CustomerGLN, CustomerRegistrationNo);
         VATRegNo := SalesInvoiceHeader."VAT Registration No.";
         PartyName := SalesInvoiceHeader."Bill-to Name";
-        CustomerName := SalesInvoiceHeader."Sell-to Customer Name";
-        ContactName := SalesInvoiceHeader."Sell-to Contact";
+        CustomerName := SalesInvoiceHeader."Bill-to Name";
+        ContactName := SalesInvoiceHeader."Bill-to Contact";
         EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(SalesInvoiceHeader), EDocumentService, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
         OriginalContactEMail := ContactEMail;
 
@@ -1590,7 +1585,6 @@ codeunit 13916 "Export XRechnung Document"
     local procedure InsertAccountingCustomerParty(var RootXMLNode: XmlElement; SalesCrMemoHeader: Record "Sales Cr.Memo Header")
     var
         BillToAddress: Record "Standard Address";
-        Customer: Record Customer;
         VATRegNo: Text[20];
         CustomerGLN: Code[13];
         CustomerRegistrationNo: Text[50];
@@ -1609,15 +1603,11 @@ codeunit 13916 "Export XRechnung Document"
         BillToAddress."Post Code" := SalesCrMemoHeader."Bill-to Post Code";
         BillToAddress."Country/Region Code" := SalesCrMemoHeader."Bill-to Country/Region Code";
 
-        if Customer.Get(SalesCrMemoHeader."Sell-to Customer No.") then;
-        if Customer."Use GLN in Electronic Document" then
-            CustomerGLN := Customer.GLN;
-        if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
-            CustomerRegistrationNo := Customer."Registration Number";
+        GetBuyerIdentifiers(SalesCrMemoHeader."Bill-to Customer No.", CustomerGLN, CustomerRegistrationNo);
         VATRegNo := SalesCrMemoHeader."VAT Registration No.";
         PartyName := SalesCrMemoHeader."Bill-to Name";
-        CustomerName := SalesCrMemoHeader."Sell-to Customer Name";
-        ContactName := SalesCrMemoHeader."Sell-to Contact";
+        CustomerName := SalesCrMemoHeader."Bill-to Name";
+        ContactName := SalesCrMemoHeader."Bill-to Contact";
         EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(SalesCrMemoHeader), EDocumentService, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
         OriginalContactEMail := ContactEMail;
 
@@ -1627,6 +1617,19 @@ codeunit 13916 "Export XRechnung Document"
         AccountingCustomerParty := XmlElement.Create('AccountingCustomerParty', XmlNamespaceCAC);
         InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesCrMemoHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
         RootXMLNode.Add(AccountingCustomerParty);
+    end;
+
+    local procedure GetBuyerIdentifiers(BillToCustomerNo: Code[20]; var CustomerGLN: Code[13]; var CustomerRegistrationNo: Text[50])
+    var
+        Customer: Record Customer;
+    begin
+        Customer.SetLoadFields("Use GLN in Electronic Document", GLN, "Use Reg. No. in E-Document", "VAT Registration No.", "Registration Number");
+        if not Customer.Get(BillToCustomerNo) then
+            exit;
+        if Customer."Use GLN in Electronic Document" then
+            CustomerGLN := Customer.GLN;
+        if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
+            CustomerRegistrationNo := Customer."Registration Number";
     end;
 
     /// <summary>
