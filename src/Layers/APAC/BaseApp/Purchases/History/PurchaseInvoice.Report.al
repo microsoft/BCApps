@@ -201,6 +201,16 @@ report 406 "Purchase - Invoice"
                     column(YourRef_PurchInvHeader; "Purch. Inv. Header"."Your Reference")
                     {
                     }
+                    column(VendorInvoiceNo_PurchInvHeader; "Purch. Inv. Header"."Vendor Invoice No.")
+                    {
+                    }
+                    column(ExternalDocumentNoCaption; ExternalDocumentNoCaptionLbl)
+                    {
+                    }
+                    column(CurrencyCode_PurchInvHeader; "Purch. Inv. Header"."Currency Code")
+                    {
+                        IncludeCaption = true;
+                    }
                     column(DocDate_PurchInvHeader; Format("Purch. Inv. Header"."Document Date", 0, 4))
                     {
                     }
@@ -536,6 +546,9 @@ report 406 "Purchase - Invoice"
                         column(No_PurchInvLineCaption; FieldCaption("No."))
                         {
                         }
+                        column(PurchaseLineNoCaption; PurchaseLineNoCaptionLbl)
+                        {
+                        }
                         column(Quantity_PurchInvLineCaption; FieldCaption(Quantity))
                         {
                         }
@@ -656,6 +669,40 @@ report 406 "Purchase - Invoice"
                             DummyCompanyInfo.Picture := CompanyInfo.Picture;
                         end;
                     }
+                    dataitem(VATAmountSpecHeader; "Integer")
+                    {
+                        DataItemTableView = sorting(Number) where(Number = const(1));
+                        column(VATSpecHeaderCaption; VATAmtSpecificationCaptionLbl)
+                        {
+                        }
+                        column(VATSpecVATIdentifierCaption; VATIdentifierCaptionLbl)
+                        {
+                        }
+                        column(VATSpecVATPercentageCaption; VATPercentageCaptionLbl)
+                        {
+                        }
+                        column(VATSpecLineAmtCaption; LineAmtCaptionLbl)
+                        {
+                        }
+                        column(VATSpecInvDiscBaseAmtCaption; InvDiscBaseAmtCaptionLbl)
+                        {
+                        }
+                        column(VATSpecInvDiscAmtCaption; InvDiscAmtCaptionLbl)
+                        {
+                        }
+                        column(VATSpecVATBaseCaption; VATBaseCaptionLbl)
+                        {
+                        }
+                        column(VATSpecVATAmtCaption; VATAmtCaptionLbl)
+                        {
+                        }
+
+                        trigger OnPreDataItem()
+                        begin
+                            if not ShowVATAmountSpecification or TempVATAmountLine.IsEmpty() then
+                                CurrReport.Break();
+                        end;
+                    }
                     dataitem(VATCounter; "Integer")
                     {
                         DataItemTableView = sorting(Number);
@@ -699,7 +746,23 @@ report 406 "Purchase - Invoice"
 
                         trigger OnPreDataItem()
                         begin
+                            if not ShowVATAmountSpecification then
+                                CurrReport.Break();
+
                             SetRange(Number, 1, TempVATAmountLine.Count);
+                        end;
+                    }
+                    dataitem(VATAmountSpecTotal; "Integer")
+                    {
+                        DataItemTableView = sorting(Number) where(Number = const(1));
+                        column(VATSpecTotalCaption; TotalCaptionLbl)
+                        {
+                        }
+
+                        trigger OnPreDataItem()
+                        begin
+                            if not ShowVATAmountSpecification or TempVATAmountLine.IsEmpty() then
+                                CurrReport.Break();
                         end;
                     }
                     dataitem(VATCounterLCY; "Integer")
@@ -742,6 +805,9 @@ report 406 "Purchase - Invoice"
 
                         trigger OnPreDataItem()
                         begin
+                            if not ShowVATAmountSpecification then
+                                CurrReport.Break();
+
                             if (not GLSetup."Print VAT specification in LCY") or
                                ("Purch. Inv. Header"."Currency Code" = '')
                             then
@@ -957,6 +1023,12 @@ report 406 "Purchase - Invoice"
                         Caption = 'Show Internal Information';
                         ToolTip = 'Specifies if you want the printed report to show information that is only for internal use.';
                     }
+                    field(ShowVATAmountSpecification; ShowVATAmountSpecification)
+                    {
+                        ApplicationArea = Basic, Suite;
+                        Caption = 'Show VAT Amount Specification';
+                        ToolTip = 'Specifies if you want the printed report to show the VAT amount specification.';
+                    }
                     field(LogInteraction; LogInteraction)
                     {
                         ApplicationArea = Basic, Suite;
@@ -1066,6 +1138,7 @@ report 406 "Purchase - Invoice"
         DimText: Text[120];
         OldDimText: Text[75];
         ShowInternalInfo: Boolean;
+        ShowVATAmountSpecification: Boolean;
         Continue: Boolean;
         LogInteraction: Boolean;
         VALVATBaseLCY: Decimal;
@@ -1134,6 +1207,7 @@ report 406 "Purchase - Invoice"
         LineDimensionsCaptionLbl: Label 'Line Dimensions';
         VATPercentCaptionLbl: Label 'VAT %';
         VATBaseCaptionLbl: Label 'VAT Base';
+        PurchaseLineNoCaptionLbl: Label 'Item No.';
         VATAmountCaptionLbl: Label 'VAT Amount';
         VATAmounttSpecCaptionLbl: Label 'VAT Amount Specification';
         InvDiscBaseAmountCaptionLbl: Label 'Inv. Disc. Base Amount';
@@ -1150,6 +1224,7 @@ report 406 "Purchase - Invoice"
         PayToContactPhoneNoLbl: Label 'Pay-to Contact Phone No.';
         PayToContactMobilePhoneNoLbl: Label 'Pay-to Contact Mobile Phone No.';
         PayToContactEmailLbl: Label 'Pay-to Contact E-Mail';
+        ExternalDocumentNoCaptionLbl: Label 'External Document No.';
 
     protected var
         CompanyInfo: Record "Company Information";

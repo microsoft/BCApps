@@ -697,6 +697,7 @@ codeunit 141076 "ERM APAC Miscellaneous Reports"
     [Scope('OnPrem')]
     procedure PurchaseInvoiceReportHandler(var PurchaseInvoice: TestRequestPage "Purchase - Invoice")
     begin
+        PurchaseInvoice.ShowVATAmountSpecification.SetValue(true);
         PurchaseInvoice.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
     end;
 

@@ -537,6 +537,42 @@ codeunit 134983 "ERM Purchase Reports"
     end;
 
     [Test]
+    [HandlerFunctions('ReportHandlerPurchaseInvoiceHideVATAmountSpecification')]
+    [Scope('OnPrem')]
+    procedure PurchInvoiceVATAmountSpecificationHiddenWhenNotSelected()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchInvLine: Record "Purch. Inv. Line";
+        VATAmountLine: Record "VAT Amount Line";
+        PurchaseInvoice: Report "Purchase - Invoice";
+    begin
+        // [SCENARIO] Report "Purchase - Invoice" does not include the VAT amount specification when "Show VAT Amount Specification" is not selected
+        Initialize();
+
+        // [GIVEN] Posted purchase invoice with different VAT
+        CreateVATPurchaseDocument(PurchaseHeader, TempPurchaseLine, false);
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        PurchInvLine.CalcVATAmountLines(PurchInvHeader, VATAmountLine);
+
+        // [WHEN] Run report "Purchase - Invoice" with "Show VAT Amount Specification" not selected
+        Commit();
+        PurchInvHeader.SetRecFilter();
+        PurchaseInvoice.SetTableView(PurchInvHeader);
+        PurchaseInvoice.Run();
+
+        // [THEN] The VAT amount specification is not in the dataset
+        LibraryReportDataset.LoadDataSetFile();
+        VATAmountLine.SetFilter("VAT %", '>0');
+        VATAmountLine.FindSet();
+        repeat
+            LibraryReportDataset.AssertElementWithValueNotExist('VATAmtLineVAT_VATCounter', VATAmountLine."VAT %");
+            LibraryReportDataset.AssertElementWithValueNotExist('VATAmtLineVATBase', VATAmountLine."VAT Base");
+        until VATAmountLine.Next() = 0;
+    end;
+
+    [Test]
     [HandlerFunctions('RHPurchaseCreditMemo')]
     [Scope('OnPrem')]
     procedure PurchCrMemoWithCurrency()
@@ -1939,6 +1975,15 @@ codeunit 134983 "ERM Purchase Reports"
         PurchaseInvoice.NoOfCopies.SetValue(NoOfCopies);
         PurchaseInvoice.ShowInternalInfo.SetValue(ShowInternalInfo);
         PurchaseInvoice.LogInteraction.SetValue(LogInteraction);
+        PurchaseInvoice.ShowVATAmountSpecification.SetValue(true);
+        PurchaseInvoice.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
+    end;
+
+    [RequestPageHandler]
+    [Scope('OnPrem')]
+    procedure ReportHandlerPurchaseInvoiceHideVATAmountSpecification(var PurchaseInvoice: TestRequestPage "Purchase - Invoice")
+    begin
+        PurchaseInvoice.ShowVATAmountSpecification.SetValue(false);
         PurchaseInvoice.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
     end;
 
