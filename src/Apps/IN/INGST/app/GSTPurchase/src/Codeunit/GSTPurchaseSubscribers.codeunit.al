@@ -9,6 +9,7 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Preview;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.GST.Base;
+using Microsoft.Finance.GST.Sales;
 using Microsoft.Finance.TaxBase;
 using Microsoft.Finance.TaxEngine.TaxTypeHandler;
 using Microsoft.FixedAssets.FixedAsset;
@@ -21,11 +22,15 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Posting;
 using Microsoft.Purchases.Vendor;
+using Microsoft.QRGeneration;
 using Microsoft.Utilities;
+using System.Text;
 using System.Utilities;
 
 codeunit 18080 "GST Purchase Subscribers"
 {
+    Permissions = tabledata "Purch. Inv. Header" = rm;
+
     var
         PurchInvoiceHeader: Record "Purch. Inv. Header";
         GSTBaseValidation: Codeunit "GST Base Validation";
@@ -73,6 +78,17 @@ codeunit 18080 "GST Purchase Subscribers"
         IGSTTok: Label 'IGST', Locked = true;
         CESSTok: Label 'CESS', Locked = true;
         EInvoiceNotApplicableErr: Label 'Purchase e-invoicing is only applicable to unregistered vendors or imports of services with reverse-charge GST.';
+        InvalidEInvoiceResponseErr: Label 'The e-invoice response must be valid JSON with nonblank Irn, AckNo, AckDt, and SignedQRCode values.';
+        InvalidAcknowledgementDateErr: Label 'The acknowledgement date must be a valid date and time in yyyy-MM-dd HH:mm:ss format.';
+        EInvoiceResponseValueTooLongErr: Label 'The e-invoice response value for %1 exceeds the maximum length of %2 characters.', Comment = '%1 = Field caption, %2 = Maximum field length';
+        ImportEInvoiceResponseLbl: Label 'Import E-Invoice Response';
+        JsonFileFilterLbl: Label 'JSON files (*.json)|*.json', Locked = true;
+        InvalidSignedQRCodeErr: Label 'The signed QR code does not contain a valid e-invoice response payload.';
+        EInvoiceResponseMismatchErr: Label 'The e-invoice response does not match the posted purchase invoice number or the response IRN.';
+        EInvoiceAlreadyCancelledErr: Label 'The purchase e-invoice has already been cancelled.';
+        EInvoiceCancelReasonErr: Label 'Select a cancellation reason.';
+        InvalidCancellationDateErr: Label 'The cancellation date must be a valid date and time in yyyy-MM-dd HH:mm:ss format.';
+        CancellationIRNMismatchErr: Label 'The cancellation response IRN does not match the posted purchase invoice IRN Hash.';
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", 'OnBeforePostPurchaseDoc', '', false, false)]
     local procedure SetPaytoVendorFields(var PurchaseHeader: Record "Purchase Header")
@@ -1794,6 +1810,165 @@ codeunit 18080 "GST Purchase Subscribers"
         ExportAsJson(PurchInvoiceHeader."No.", true);
     end;
 
+    internal procedure GenerateCancelEInvoice(var PostedPurchInvoiceHeader: Record "Purch. Inv. Header")
+    var
+        TempBlob: Codeunit "Temp Blob";
+        PurchInvoiceCancelDialog: Page "Purch. Invoice Cancel Dialog";
+        CancelReason: Enum "e-Invoice Cancel Reason";
+        CancellationJson: JsonObject;
+        CancellationInStream: InStream;
+        CancellationOutStream: OutStream;
+        FileName: Text;
+    begin
+        if not IsRCMInvoice(PostedPurchInvoiceHeader) then
+            Error(EInvoiceNotApplicableErr);
+        PostedPurchInvoiceHeader.TestField("IRN Hash");
+        if PostedPurchInvoiceHeader."E-Inv. Cancelled Date" <> 0DT then
+            Error(EInvoiceAlreadyCancelledErr);
+
+        if PurchInvoiceCancelDialog.RunModal() <> Action::OK then
+            exit;
+        CancelReason := PurchInvoiceCancelDialog.GetCancelReason();
+        if not (CancelReason.AsInteger() in [1 .. 4]) then
+            Error(EInvoiceCancelReasonErr);
+
+        CancellationJson.Add('Irn', PostedPurchInvoiceHeader."IRN Hash");
+        CancellationJson.Add('CnlRsn', Format(CancelReason.AsInteger(), 0, 9));
+        CancellationJson.Add('CnlRem', Format(CancelReason));
+        TempBlob.CreateOutStream(CancellationOutStream, TextEncoding::UTF8);
+        CancellationJson.WriteTo(CancellationOutStream);
+        TempBlob.CreateInStream(CancellationInStream, TextEncoding::UTF8);
+
+        PostedPurchInvoiceHeader."Cancel Reason" := CancelReason;
+        PostedPurchInvoiceHeader.Modify();
+        FileName := PostedPurchInvoiceHeader."No." + '-cancel.json';
+        DownloadFromStream(CancellationInStream, '', '', '', FileName);
+    end;
+
+    internal procedure ImportEInvoiceResponse(var PostedPurchInvoiceHeader: Record "Purch. Inv. Header")
+    var
+        QRGenerator: Codeunit "QR Generator";
+        TempBlob: Codeunit "Temp Blob";
+        ResponseJson: JsonObject;
+        ResponseStream: InStream;
+        QRImageStream: InStream;
+        FileName: Text;
+        IRN: Text;
+        AcknowledgementNo: Text;
+        AcknowledgementDateText: Text;
+        SignedQRCode: Text;
+        QRDocumentNo: Text;
+        QRIRN: Text;
+        AcknowledgementDateTime: DateTime;
+    begin
+        if not IsRCMInvoice(PostedPurchInvoiceHeader) then
+            Error(EInvoiceNotApplicableErr);
+
+        if not UploadIntoStream(ImportEInvoiceResponseLbl, '', JsonFileFilterLbl, FileName, ResponseStream) then
+            exit;
+        if not ResponseJson.ReadFrom(ResponseStream) then
+            Error(InvalidEInvoiceResponseErr);
+
+        IRN := GetRequiredEInvoiceResponseValue(ResponseJson, 'Irn');
+        if ResponseJson.Contains('CancelDate') then begin
+            if IRN <> PostedPurchInvoiceHeader."IRN Hash" then
+                Error(CancellationIRNMismatchErr);
+            PostedPurchInvoiceHeader."E-Inv. Cancelled Date" :=
+                ParseEInvoiceResponseDateTime(GetRequiredEInvoiceResponseValue(ResponseJson, 'CancelDate'), InvalidCancellationDateErr);
+            PostedPurchInvoiceHeader.Modify();
+            exit;
+        end;
+
+        AcknowledgementNo := GetRequiredEInvoiceResponseValue(ResponseJson, 'AckNo');
+        AcknowledgementDateText := GetRequiredEInvoiceResponseValue(ResponseJson, 'AckDt');
+        SignedQRCode := GetRequiredEInvoiceResponseValue(ResponseJson, 'SignedQRCode');
+        if StrLen(IRN) > MaxStrLen(PostedPurchInvoiceHeader."IRN Hash") then
+            Error(EInvoiceResponseValueTooLongErr, PostedPurchInvoiceHeader.FieldCaption("IRN Hash"), MaxStrLen(PostedPurchInvoiceHeader."IRN Hash"));
+        if StrLen(AcknowledgementNo) > MaxStrLen(PostedPurchInvoiceHeader."Acknowledgement No.") then
+            Error(EInvoiceResponseValueTooLongErr, PostedPurchInvoiceHeader.FieldCaption("Acknowledgement No."), MaxStrLen(PostedPurchInvoiceHeader."Acknowledgement No."));
+        AcknowledgementDateTime := ParseEInvoiceResponseDateTime(AcknowledgementDateText, InvalidAcknowledgementDateErr);
+
+        if not ReadEInvoiceQRCodePayload(SignedQRCode, QRDocumentNo, QRIRN) then
+            Error(InvalidSignedQRCodeErr);
+        if (QRDocumentNo <> PostedPurchInvoiceHeader."No.") or (QRIRN <> IRN) then
+            Error(EInvoiceResponseMismatchErr);
+
+        QRGenerator.GenerateQRCodeImage(SignedQRCode, TempBlob);
+        TempBlob.CreateInStream(QRImageStream);
+        PostedPurchInvoiceHeader."QR Code".ImportStream(QRImageStream, PostedPurchInvoiceHeader.FieldCaption("QR Code"));
+        PostedPurchInvoiceHeader."IRN Hash" := CopyStr(IRN, 1, MaxStrLen(PostedPurchInvoiceHeader."IRN Hash"));
+        PostedPurchInvoiceHeader."Acknowledgement No." := CopyStr(AcknowledgementNo, 1, MaxStrLen(PostedPurchInvoiceHeader."Acknowledgement No."));
+        PostedPurchInvoiceHeader."Acknowledgement Date" := AcknowledgementDateTime;
+        PostedPurchInvoiceHeader.IsJSONImported := true;
+        PostedPurchInvoiceHeader.Modify();
+    end;
+
+    local procedure ParseEInvoiceResponseDateTime(DateTimeText: Text; InvalidDateError: Text): DateTime
+    var
+        ResponseDate: Date;
+        ResponseTime: Time;
+    begin
+        if (StrLen(DateTimeText) <> 19) or (CopyStr(DateTimeText, 11, 1) <> ' ') then
+            Error(InvalidDateError);
+        if not Evaluate(ResponseDate, CopyStr(DateTimeText, 1, 10), 9) then
+            Error(InvalidDateError);
+        if not Evaluate(ResponseTime, CopyStr(DateTimeText, 12, 8), 9) then
+            Error(InvalidDateError);
+        if ResponseDate = 0D then
+            Error(InvalidDateError);
+        exit(CreateDateTime(ResponseDate, ResponseTime));
+    end;
+
+    [TryFunction]
+    local procedure ReadEInvoiceQRCodePayload(SignedQRCode: Text; var DocumentNo: Text; var IRN: Text)
+    var
+        Base64Convert: Codeunit "Base64 Convert";
+        PayloadJson: JsonObject;
+        DataJson: JsonObject;
+        JWTParts: List of [Text];
+        Payload: Text;
+    begin
+        JWTParts := SignedQRCode.Split('.');
+        if JWTParts.Count() <> 3 then
+            Error(InvalidSignedQRCodeErr);
+        Payload := ConvertStr(JWTParts.Get(2), '-_', '+/');
+        if Payload = '' then
+            Error(InvalidSignedQRCodeErr);
+        case StrLen(Payload) mod 4 of
+            1:
+                Error(InvalidSignedQRCodeErr);
+            2:
+                Payload += '==';
+            3:
+                Payload += '=';
+        end;
+        if not PayloadJson.ReadFrom(Base64Convert.FromBase64(Payload, TextEncoding::UTF8)) then
+            Error(InvalidSignedQRCodeErr);
+        if not DataJson.ReadFrom(GetRequiredEInvoiceResponseValue(PayloadJson, 'data')) then
+            Error(InvalidSignedQRCodeErr);
+        DocumentNo := GetRequiredEInvoiceResponseValue(DataJson, 'DocNo');
+        IRN := GetRequiredEInvoiceResponseValue(DataJson, 'Irn');
+    end;
+
+    local procedure GetRequiredEInvoiceResponseValue(ResponseJson: JsonObject; PropertyName: Text): Text
+    var
+        ResponseToken: JsonToken;
+        ResponseValue: JsonValue;
+        ValueText: Text;
+    begin
+        if not ResponseJson.Get(PropertyName, ResponseToken) then
+            Error(InvalidEInvoiceResponseErr);
+        if not ResponseToken.IsValue() then
+            Error(InvalidEInvoiceResponseErr);
+        ResponseValue := ResponseToken.AsValue();
+        if ResponseValue.IsNull() or ResponseValue.IsUndefined() then
+            Error(InvalidEInvoiceResponseErr);
+        ValueText := ResponseValue.AsText();
+        if ValueText.Trim() = '' then
+            Error(InvalidEInvoiceResponseErr);
+        exit(ValueText);
+    end;
+
     local procedure IsRCMInvoice(PostedPurchInvoiceHeader: Record "Purch. Inv. Header"): Boolean
     var
         PurchInvoiceLine: Record "Purch. Inv. Line";
@@ -2046,6 +2221,8 @@ codeunit 18080 "GST Purchase Subscribers"
         DetailedGSTLedgerEntry: Record "Detailed GST Ledger Entry";
         CountryRegion: Record "Country/Region";
         AssessableAmount: Decimal;
+        TotalAmount: Decimal;
+        DiscountAmount: Decimal;
         CGSTRate: Decimal;
         SGSTRate: Decimal;
         IGSTRate: Decimal;
@@ -2114,8 +2291,10 @@ codeunit 18080 "GST Purchase Subscribers"
         JItem.Add('Qty', PurchInvoiceLine.Quantity);
         JItem.Add('Unit', Unit);
         JItem.Add('UnitPrice', Abs(ToLCY(PurchInvoiceLine."Direct Unit Cost", 0.001)));
-        JItem.Add('TotAmt', Abs(ToLCY(PurchInvoiceLine."Line Amount" + PurchInvoiceLine."Line Discount Amount", 0.01)));
-        JItem.Add('Discount', Abs(ToLCY(PurchInvoiceLine."Line Discount Amount" + PurchInvoiceLine."Inv. Discount Amount", 0.01)));
+        TotalAmount := Abs(ToLCY(PurchInvoiceLine."Line Amount" + PurchInvoiceLine."Line Discount Amount", 0.01));
+        JItem.Add('TotAmt', TotalAmount);
+        DiscountAmount := Abs(ToLCY(PurchInvoiceLine."Line Discount Amount" + PurchInvoiceLine."Inv. Discount Amount", 0.01));
+        JItem.Add('Discount', DiscountAmount);
         JItem.Add('AssAmt', AssessableAmount);
         if PurchInvoiceLine."GST Jurisdiction Type" = PurchInvoiceLine."GST Jurisdiction Type"::Intrastate then
             JItem.Add('GstRt', CGSTRate + SGSTRate)
@@ -2131,7 +2310,10 @@ codeunit 18080 "GST Purchase Subscribers"
         JItem.Add('StateCesAmt', StateCessAmount);
         JItem.Add('StateCesNonAdvlAmt', 0);
         JItem.Add('OthChrg', 0);
-        JItem.Add('TotItemVal', AssessableAmount + CGSTAmount + SGSTAmount + IGSTAmount + CessAmount + CessNonAdvalAmount + StateCessAmount);
+        if PurchInvoiceHeader."GST Vendor Type" = PurchInvoiceHeader."GST Vendor Type"::Import then
+            JItem.Add('TotItemVal', TotalAmount - DiscountAmount + IGSTAmount)
+        else
+            JItem.Add('TotItemVal', AssessableAmount + CGSTAmount + SGSTAmount + IGSTAmount + CessAmount + CessNonAdvalAmount + StateCessAmount);
         if PurchInvoiceHeader."GST Vendor Type" = PurchInvoiceHeader."GST Vendor Type"::Import then begin
             if PurchInvoiceHeader."Buy-from Country/Region Code" <> '' then
                 CountryRegion.Get(PurchInvoiceHeader."Buy-from Country/Region Code");
