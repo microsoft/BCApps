@@ -91,6 +91,12 @@ page 5966 "Service Quote Lines"
                     QuickEntry = false;
                     Visible = ItemReferenceVisible;
 
+                    trigger OnValidate()
+                    begin
+                        NoOnAfterValidate();
+                        CurrPage.Update();
+                    end;
+
                     trigger OnLookup(var Text: Text): Boolean
                     var
                         ServItemReferenceMgt: Codeunit "Serv. Item Reference Mgt.";
