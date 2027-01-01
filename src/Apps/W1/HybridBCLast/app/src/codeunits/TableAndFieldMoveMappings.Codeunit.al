@@ -21,6 +21,10 @@ codeunit 40030 "Table and Field Move Mappings"
         SubBillingAppIdLbl: Label '3099ffc7-4cf7-4df6-9b96-7e4bc2bb587c', Locked = true;
         SubBillingOldTok: Label 'Subscription & Recurring Billing', Locked = true;
         SubBillingNewTok: Label 'Subscription Billing', Locked = true;
+#if CLEAN30
+        FICoreAppIdLbl: Label '8038abf4-6fc9-4212-ac03-1137b06ca8ca', Locked = true;
+        FICoreAppNameLbl: Label 'FI Core', Locked = true;
+#endif
         SQLInvalidCharsLbl: Label '.""\/''%][', Locked = true;
 
     local procedure AddMappings()
@@ -28,7 +32,33 @@ codeunit 40030 "Table and Field Move Mappings"
         AddNoSeriesMappings();
         AddAuditCodesMappings();
         AddSubBillingMappings();
+#if CLEAN30
+        AddFICompanyIdentityMappings();
+#endif
     end;
+
+#if CLEAN30
+    local procedure AddFICompanyIdentityMappings()
+    var
+        EnvironmentInformation: Codeunit "Environment Information";
+        CurrentModuleInfo: ModuleInfo;
+        AppliesFromVersion: Version;
+    begin
+        if EnvironmentInformation.GetApplicationFamily() <> 'FI' then
+            exit;
+        if not IsAppInstalled(FICoreAppIdLbl) then
+            exit;
+
+        NavApp.GetCurrentModuleInfo(CurrentModuleInfo);
+        AppliesFromVersion := Version.Create(30, 0);
+        AddTableFieldMapping(BaseAppAppIdLbl, BaseApplicationTok, 'Company Information', 'Business Identity Code', false, '',
+            FICoreAppIdLbl, FICoreAppNameLbl, 'Company Information', true, 'Company Information', 'Business Identity Code',
+            AppliesFromVersion, CurrentModuleInfo.Id, true);
+        AddTableFieldMapping(BaseAppAppIdLbl, BaseApplicationTok, 'Company Information', 'Registered Home City', false, '',
+            FICoreAppIdLbl, FICoreAppNameLbl, 'Company Information', true, 'Company Information', 'Registered Home City',
+            AppliesFromVersion, CurrentModuleInfo.Id, true);
+    end;
+#endif
 
     local procedure AddNoSeriesMappings()
     var

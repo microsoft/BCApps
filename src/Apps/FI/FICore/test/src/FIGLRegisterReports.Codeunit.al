@@ -313,8 +313,8 @@ codeunit 148174 "FI G/L Register Reports"
         Assert.AreEqual(DebitAmount, GLEntry."Debit Amount", 'The report feature update must preserve ledger debits.');
         Assert.AreEqual(CreditAmount, GLEntry."Credit Amount", 'The report feature update must preserve ledger credits.');
         CompanyInformation.Get();
-        Assert.AreEqual(OriginalCompanyInformation."Business Identity Code", CompanyInformation."Business Identity Code", 'The report feature update must preserve the business identity code.');
-        Assert.AreEqual(OriginalCompanyInformation."Registered Home City", CompanyInformation."Registered Home City", 'The report feature update must preserve the registered home city.');
+        Assert.AreEqual(OriginalCompanyInformation.GetRegistrationNumber(), CompanyInformation.GetRegistrationNumber(), 'The report feature update must preserve the business identity code.');
+        Assert.AreEqual(GetRegisteredHomeCity(OriginalCompanyInformation), GetRegisteredHomeCity(CompanyInformation), 'The report feature update must preserve the registered home city.');
     end;
 
     [Test]
@@ -579,12 +579,21 @@ codeunit 148174 "FI G/L Register Reports"
         LibraryReportDataset.Reset();
         LibraryNotificationMgt.DisableMyNotification(InstructionMgt.GetPostingAfterWorkingDateNotificationId());
         CompanyInformation.Get();
-        CompanyInformation."Registered Home City" := 'Helsinki';
-        CompanyInformation."Business Identity Code" := '1234567-8';
+        CompanyInformation.SetRegistrationInformation('1234567-8', 'Helsinki');
         CompanyInformation.Modify();
     end;
 
 #if not CLEAN30
+    local procedure GetRegisteredHomeCity(CompanyInformation: Record "Company Information"): Text
+    var
+        CompanyInformationRef: RecordRef;
+        CityField: FieldRef;
+    begin
+        CompanyInformationRef.GetTable(CompanyInformation);
+        CityField := CompanyInformationRef.Field(13402);
+        exit(Format(CityField.Value));
+    end;
+
     local procedure BindFeature(var FeatureHandler: Codeunit "FI GLRegister Feature Handler"; Enabled: Boolean)
     begin
         FeatureHandler.SetEnabled(Enabled);

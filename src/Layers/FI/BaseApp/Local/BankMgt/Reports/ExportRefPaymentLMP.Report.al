@@ -51,8 +51,8 @@ report 32000006 "Export Ref. Payment -  LMP"
                     BankAccFormat.ConvertBankAcc("Bank Account"."Bank Account No.", "Bank Account"."No.");
                     BankAccNo := "Bank Account"."Bank Account No.";
 
-                    BusinessIDCode := CompanyInfo."Business Identity Code";
-                    LinePos := StrPos(CompanyInfo."Business Identity Code", '-');
+                    BusinessIDCode := CopyStr(CompanyInfo.GetRegistrationNumber(true), 1, MaxStrLen(BusinessIDCode));
+                    LinePos := StrPos(CompanyInfo.GetRegistrationNumber(true), '-');
                     if LinePos > 0 then
                         BusinessIDCode := CopyStr(BusinessIDCode, 1, LinePos - 1) + CopyStr(BusinessIDCode, LinePos + 1);
 

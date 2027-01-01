@@ -116,6 +116,18 @@ report 5911 "Service - Invoice"
                     column(CompanyInfoBankAccountNo; CompanyBankAccount."Bank Account No.")
                     {
                     }
+                    column(CompanyInfoBusinessIDCode; GetCompanyIdentityValue(1))
+                    {
+                    }
+                    column(CompanyInfoRegHomeCity; GetCompanyIdentityValue(2))
+                    {
+                    }
+                    column(CompanyInfoBusinessIdentityCodeCaption; GetCompanyIdentityValue(3))
+                    {
+                    }
+                    column(CompanyInfoRegisteredHomeCityCaption; GetCompanyIdentityValue(4))
+                    {
+                    }
                     column(BillToCustNo_ServInvHeader; "Service Invoice Header"."Bill-to Customer No.")
                     {
                     }
@@ -219,6 +231,12 @@ report 5911 "Service - Invoice"
                     {
                     }
                     column(ServiceInvoiceHeaderPostingDateCaption; ServiceInvoiceHeaderPostingDateCaptionLbl)
+                    {
+                    }
+                    column(RefNoText; GetPaymentReferenceValue(1))
+                    {
+                    }
+                    column(RefernceNo_ServInvHeader; GetPaymentReferenceValue(2))
                     {
                     }
                     column(CompanyBankBranchNo; CompanyBankAccount."Bank Branch No.")
@@ -1159,5 +1177,45 @@ report 5911 "Service - Invoice"
     local procedure OnBeforeGetDocumentCaption(ServiceInvoiceHeader: Record "Service Invoice Header"; var DocCaption: Text)
     begin
     end;
-}
 
+    local procedure GetPaymentReferenceValue(ValueIndex: Integer): Text
+    var
+        PaymentReference: Text;
+        PaymentReferenceCaption: Text;
+    begin
+        OnGetPaymentReference("Service Invoice Header", PaymentReference, PaymentReferenceCaption);
+        if ValueIndex = 1 then
+            exit(PaymentReferenceCaption);
+        exit(PaymentReference);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetPaymentReference(ServiceInvoiceHeader: Record "Service Invoice Header"; var PaymentReference: Text; var PaymentReferenceCaption: Text)
+    begin
+    end;
+
+    local procedure GetCompanyIdentityValue(ValueIndex: Integer): Text
+    var
+        BusinessIdentityCode: Text;
+        RegisteredHomeCity: Text;
+        BusinessIdentityCodeCaption: Text;
+        RegisteredHomeCityCaption: Text;
+    begin
+        OnGetCompanyIdentity(CompanyInfo, BusinessIdentityCode, RegisteredHomeCity, BusinessIdentityCodeCaption, RegisteredHomeCityCaption);
+        case ValueIndex of
+            1:
+                exit(BusinessIdentityCode);
+            2:
+                exit(RegisteredHomeCity);
+            3:
+                exit(BusinessIdentityCodeCaption);
+            4:
+                exit(RegisteredHomeCityCaption);
+        end;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetCompanyIdentity(CompanyInformation: Record "Company Information"; var BusinessIdentityCode: Text; var RegisteredHomeCity: Text; var BusinessIdentityCodeCaption: Text; var RegisteredHomeCityCaption: Text)
+    begin
+    end;
+}

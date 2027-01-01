@@ -134,11 +134,19 @@ page 1 "Company Information"
                     ApplicationArea = Basic, Suite;
                     Caption = 'Contact Name';
                 }
+#if not CLEAN30
+#pragma warning disable AL0801
                 field("Registered Home City"; Rec."Registered Home City")
+#pragma warning restore AL0801
                 {
                     ApplicationArea = Basic, Suite;
+                    Visible = LegacyCompanyIdentityVisible;
                     ToolTip = 'Specifies the registered home city for the company.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                    ObsoleteReason = 'Moved to the FI Core app.';
                 }
+#endif
                 field("Phone No."; Rec."Phone No.")
                 {
                     ApplicationArea = Basic, Suite;
@@ -154,11 +162,19 @@ page 1 "Company Information"
                         VATRegistrationLogMgt.AssistEditCompanyInfoVATReg();
                     end;
                 }
+#if not CLEAN30
+#pragma warning disable AL0801
                 field("Business Identity Code"; Rec."Business Identity Code")
+#pragma warning restore AL0801
                 {
                     ApplicationArea = Basic, Suite;
+                    Visible = LegacyCompanyIdentityVisible;
                     ToolTip = 'Specifies the company''s business identity code. This code can be used as a qualifier for Finnish payments.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                    ObsoleteReason = 'Moved to the FI Core app.';
                 }
+#endif
                 field(GLN; Rec.GLN)
                 {
                     ApplicationArea = Basic, Suite;
@@ -793,7 +809,13 @@ page 1 "Company Information"
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
         MonitorSensitiveField: Codeunit "Monitor Sensitive Field";
         FeatureKeyManagement: Codeunit "Feature Key Management";
+#if not CLEAN30
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
+#endif
     begin
+#if not CLEAN30
+        LegacyCompanyIdentityVisible := not FICompanyDocumentsFeature.IsEnabled();
+#endif
         Rec.Reset();
         if not Rec.Get() then begin
             Rec.Init();
@@ -833,6 +855,9 @@ page 1 "Company Information"
         HeaderPartDisplay: Text;
         ThemePartDisplay: Text;
         PowerBIWorkspaceDisplayName: Text[200];
+#if not CLEAN30
+        LegacyCompanyIdentityVisible: Boolean;
+#endif
 
     protected var
         SystemIndicatorChanged: Boolean;

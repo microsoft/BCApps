@@ -6652,10 +6652,30 @@ table 36 "Sales Header"
     /// Returns legal statement from sales setup. Currently defined to return an empty value.
     /// </summary>
     /// <returns>Empty text.</returns>
-    procedure GetLegalStatement(): Text
+    procedure GetLegalStatement() Result: Text
+#if not CLEAN30
+    var
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
+#endif
     begin
-        if "EU 3-Party Trade" then
-            exit(FieldCaption("EU 3-Party Trade"));
+#if not CLEAN30
+        if not FICompanyDocumentsFeature.IsEnabled() then begin
+            if "EU 3-Party Trade" then
+                Result := FieldCaption("EU 3-Party Trade");
+        end else begin
+            GetSalesSetup();
+            Result := SalesSetup.GetLegalStatement();
+        end;
+#else
+        GetSalesSetup();
+        Result := SalesSetup.GetLegalStatement();
+#endif
+        OnAfterGetLegalStatement(Rec, Result);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetLegalStatement(SalesHeader: Record "Sales Header"; var Result: Text)
+    begin
     end;
 
     /// <summary>

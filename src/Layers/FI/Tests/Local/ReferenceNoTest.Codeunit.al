@@ -47,6 +47,8 @@ codeunit 144005 "Reference No Test"
         DocumentPostingTxt: Label 'Error in Document Posting';
         abcTxt: Label 'ABC';
 
+#if not CLEAN30
+#pragma warning disable AL0432
     [Test]
     [HandlerFunctions('PostedServiceInvoiceReportHandler')]
     [Scope('OnPrem')]
@@ -158,6 +160,8 @@ codeunit 144005 "Reference No Test"
         Assert.AreNotEqual('', ServiceInvoiceHeader."Reference No.", 'Reference No. was not set on Service Invoice');
         VerifyPostedServiceInvoiceReferenceNo('');
     end;
+#pragma warning restore AL0432
+#endif
 
     [Test]
     [Scope('OnPrem')]
@@ -374,6 +378,7 @@ codeunit 144005 "Reference No Test"
         ServiceMgtSetup.Modify();
     end;
 
+#if not CLEAN30
     local procedure CreateAndPostServiceInvoice(): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -405,6 +410,7 @@ codeunit 144005 "Reference No Test"
         Assert.IsTrue(PreviousPostedDocumentNo < PostedDocumentNo, 'Unable to find Service Invoice');
         exit(PostedDocumentNo);
     end;
+#endif
 
     local procedure CreateAndPostServiceOrder(): Code[20]
     var
@@ -455,6 +461,7 @@ codeunit 144005 "Reference No Test"
         exit(NoSeries.Code);
     end;
 
+#if not CLEAN30
     local procedure VerifyPostedServiceInvoiceReferenceNo(ExpectedReferenceNo: Code[20])
     begin
         LibraryReportDataset.LoadDataSetFile();
@@ -463,6 +470,7 @@ codeunit 144005 "Reference No Test"
             LibraryReportDataset.AssertCurrentRowValueEquals('RefernceNo_ServInvHeader', ExpectedReferenceNo);
     end;
 
+#pragma warning disable AL0432
     [RequestPageHandler]
     [Scope('OnPrem')]
     procedure PostedServiceInvoiceReportHandler(var RequestPage: TestRequestPage "Service - Invoice (FI)")
@@ -476,6 +484,8 @@ codeunit 144005 "Reference No Test"
 
         LibraryVariableStorage.AssertEmpty();
     end;
+#pragma warning restore AL0432
+#endif
 
     local procedure SetupInvNoAndCustomerNoTrueOnSalesAndReceivablesSetup()
     var

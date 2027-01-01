@@ -19,6 +19,25 @@ codeunit 13518 "FI Core Feature Management"
         OpenFeatureManagementLbl: Label 'Open Feature Management';
 #endif
         VIESDeclarationFeatureIdTok: Label 'FIVATVIESDeclaration', Locked = true, MaxLength = 50;
+#if not CLEAN30
+        CompanyDocumentsFeatureIdTok: Label 'FICompanyLegalDocuments', Locked = true, MaxLength = 50;
+#endif
+
+    procedure IsCompanyDocumentsEnabled(): Boolean
+    begin
+#if CLEAN30
+        exit(true);
+#else
+        exit(IsEnabled(GetCompanyDocumentsFeatureKey()));
+#endif
+    end;
+
+#if not CLEAN30
+    procedure GetCompanyDocumentsFeatureKey(): Text[50]
+    begin
+        exit(CompanyDocumentsFeatureIdTok);
+    end;
+#endif
 
     local procedure IsEnabled(FeatureId: Text[50]) FeatureEnabled: Boolean
     var

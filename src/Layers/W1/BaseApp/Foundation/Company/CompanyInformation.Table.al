@@ -556,6 +556,7 @@ table 79 "Company Information"
         ContactUsShortTxt: Label 'Questions? Contact us at %1.', Comment = '%1 = phone number or email';
         AlTelemetryCategoryTxt: Label 'AL CompanyInfo', Locked = true;
         EmptyCountryRegionErr: Label 'Country/Region code is not set, falling back to application default: %1.', Locked = true;
+        RegistrationProviderNotAvailableErr: Label 'Company registration information is not available. Install an app that provides company registration information.';
 
     procedure CheckIBAN(IBANCode: Code[100])
     var
@@ -673,10 +674,70 @@ table 79 "Company Information"
         OnAfterGetRegistrationNumber(Result);
     end;
 
+    procedure GetRegistrationNumber(RequireProvider: Boolean): Text
+    var
+        Result: Text;
+        IsHandled: Boolean;
+    begin
+        if not RequireProvider then
+            exit(GetRegistrationNumber());
+
+        OnGetRegistrationNumber(Rec, Result, IsHandled);
+        if not IsHandled then
+            Error(RegistrationProviderNotAvailableErr);
+
+        OnAfterGetRegistrationNumber(Result);
+        exit(Result);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetRegistrationNumber(CompanyInformation: Record "Company Information"; var Result: Text; var IsHandled: Boolean)
+    begin
+    end;
+
     procedure GetRegistrationNumberLbl() Result: Text
     begin
         Result := FieldCaption("Registration No.");
         OnAfterGetRegistrationNumberLbl(Result);
+    end;
+
+    procedure TestRegistrationNumber()
+    begin
+        TestRegistrationNumber(false);
+    end;
+
+    procedure TestRegistrationNumber(RequireProvider: Boolean)
+    var
+        IsHandled: Boolean;
+    begin
+        OnBeforeTestRegistrationNumber(IsHandled);
+        if IsHandled then
+            exit;
+
+        if RequireProvider then
+            Error(RegistrationProviderNotAvailableErr);
+
+        TestField("Registration No.");
+    end;
+
+    [IntegrationEvent(true, false)]
+    local procedure OnBeforeTestRegistrationNumber(var IsHandled: Boolean)
+    begin
+    end;
+
+    procedure SetRegistrationInformation(RegistrationNumber: Code[20]; RegisteredOffice: Text[50])
+    begin
+        SetRegistrationInformation(RegistrationNumber, RegisteredOffice, true);
+    end;
+
+    procedure SetRegistrationInformation(RegistrationNumber: Code[20]; RegisteredOffice: Text[50]; ValidateFields: Boolean)
+    begin
+        OnSetRegistrationInformation(Rec, RegistrationNumber, RegisteredOffice, ValidateFields);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnSetRegistrationInformation(var CompanyInformation: Record "Company Information"; RegistrationNumber: Code[20]; RegisteredOffice: Text[50]; ValidateFields: Boolean)
+    begin
     end;
 
     procedure GetCompanyDescription(): Text

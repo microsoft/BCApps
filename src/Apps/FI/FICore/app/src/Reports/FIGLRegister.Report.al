@@ -37,10 +37,22 @@ report 13511 "FI G/L Register"
             column(CompanyName; CompanyProperty.DisplayName())
             {
             }
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
             column(CompanyInfoRegisteredHomeCity; CompanyInfo."Registered Home City")
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
             {
             }
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
             column(CompanyInfoBusinessIdentityCode; CompanyInfo."Business Identity Code")
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
             {
             }
             column(PostingDate_GLEntry; "Posting Date")

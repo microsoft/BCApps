@@ -1,3 +1,4 @@
+#if not CLEAN30
 // ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,9 @@ using System.Utilities;
 
 report 13416 "Service Order (FI)"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to the FI Core app.';
     DefaultLayout = RDLC;
     RDLCLayout = './Service/Local/Document/ServiceOrderFI.rdlc';
     Caption = 'Service Order (FI)';
@@ -161,10 +165,14 @@ report 13416 "Service Order (FI)"
                     column(Description_ServHeaderCaption; "Service Header".FieldCaption(Description))
                     {
                     }
+#pragma warning disable AL0801
                     column(CompanyInfoBusinessIdCode; CompanyInfo."Business Identity Code")
+#pragma warning restore AL0801
                     {
                     }
+#pragma warning disable AL0801
                     column(CompanyInfoegHomeCity; CompanyInfo."Registered Home City")
+#pragma warning restore AL0801
                     {
                     }
                     column(CompanyInfoBusinessIdentityCodeCaption; CompanyInfoBusinessIdentityCodeLbl)
@@ -754,4 +762,5 @@ report 13416 "Service Order (FI)"
             ServiceFormatAddress.ServiceOrderShipto(ShipToAddr, ServiceHeader);
     end;
 }
+#endif
 

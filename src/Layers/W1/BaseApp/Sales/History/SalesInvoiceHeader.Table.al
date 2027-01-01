@@ -1656,10 +1656,16 @@ table 112 "Sales Invoice Header"
     /// Gets the legal statement from sales setup for printing on invoices.
     /// </summary>
     /// <returns>The legal statement text.</returns>
-    procedure GetLegalStatement(): Text
+    procedure GetLegalStatement() Result: Text
     begin
         SalesSetup.Get();
-        exit(SalesSetup.GetLegalStatement());
+        Result := SalesSetup.GetLegalStatement();
+        OnAfterGetLegalStatement(Rec, Result);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetLegalStatement(SalesInvoiceHeader: Record "Sales Invoice Header"; var Result: Text)
+    begin
     end;
 
     /// <summary>

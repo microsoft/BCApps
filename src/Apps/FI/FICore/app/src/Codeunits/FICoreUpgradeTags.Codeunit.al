@@ -10,6 +10,11 @@ codeunit 13523 "FI Core Upgrade Tags"
 {
     Access = Internal;
 
+    procedure GetCompanyDocumentsUpgradeTag(): Code[250]
+    begin
+        exit('MS-FICompanyLegalDocuments-20261219');
+    end;
+
     procedure GetGLRegisterUpgradeTag(): Code[250]
     begin
         exit('MS-FIGLRegisterUpgradeTag-20261208');
@@ -27,5 +32,6 @@ codeunit 13523 "FI Core Upgrade Tags"
     local procedure RegisterPerCompanyTags(var PerCompanyUpgradeTags: List of [Code[250]])
     begin
         PerCompanyUpgradeTags.Add(GetGLRegisterUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetCompanyDocumentsUpgradeTag());
     end;
 }

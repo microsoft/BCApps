@@ -4,12 +4,17 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Upgrade;
 
+#if not CLEAN30
+using Microsoft.Foundation.Company;
+#endif
 using Microsoft.Foundation.Reporting;
 using Microsoft.Inventory.Item;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
 using Microsoft.Service.Item;
+#if not CLEAN30
 using Microsoft.Service.Reports;
+#endif
 using Microsoft.Service.Setup;
 using System.Environment;
 using System.Upgrade;
@@ -46,7 +51,9 @@ codeunit 104059 "Serv. Upgrade BaseApp"
         UpgradeServiceItemWorksheetReportSelection();
         UpdateServiceEntries();
         EnableDeleteFiledContractsWithRelatedMainContract();
+#if not CLEAN30
         UpgradeServiceReportSelections();
+#endif
 
         if not UpgradeTag.HasUpgradeTag(GetVATDateFieldServiceBlankUpgrade()) then begin
             UpdateServiceBlankEntries();
@@ -240,10 +247,16 @@ codeunit 104059 "Serv. Upgrade BaseApp"
         UpgradeTag.SetUpgradeTag(GetEnableDeleteFiledContractsWithRelatedMainContractUpgradeTag());
     end;
 
+#if not CLEAN30
+#pragma warning disable AL0432
     local procedure UpgradeServiceReportSelections()
     var
         ReportSelectionMgt: Codeunit "Report Selection Mgt.";
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
     begin
+        if FICompanyDocumentsFeature.IsEnabled() then
+            exit;
+
         if UpgradeTag.HasUpgradeTag(GetLocalServiceReportsUpgradeTag()) then
             exit;
 
@@ -260,6 +273,8 @@ codeunit 104059 "Serv. Upgrade BaseApp"
 
         UpgradeTag.SetUpgradeTag(GetLocalServiceReportsUpgradeTag());
     end;
+#pragma warning restore AL0432
+#endif
 
     // Upgrade definitions
 
@@ -270,7 +285,9 @@ codeunit 104059 "Serv. Upgrade BaseApp"
         PerCompanyUpgradeTags.Add(GetVATDateFieldServiceBlankUpgrade());
         PerCompanyUpgradeTags.Add(GetServiceItemWorksheetSelectionUpgradeTag());
         PerCompanyUpgradeTags.Add(GetEnableDeleteFiledContractsWithRelatedMainContractUpgradeTag());
+#if not CLEAN30
         PerCompanyUpgradeTags.Add(GetLocalServiceReportsUpgradeTag());
+#endif
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::Microsoft.Foundation.Company."Company-Initialize", 'OnCompanyInitialize', '', true, false)]
@@ -300,8 +317,10 @@ codeunit 104059 "Serv. Upgrade BaseApp"
         exit('MS-366089-EnableDeleteFiledContractsWithRelatedMainContractUpgradeTag-20241001');
     end;
 
+#if not CLEAN30
     internal procedure GetLocalServiceReportsUpgradeTag(): Code[250]
     begin
         exit('MS-622000-LocalServiceReportsUpgradeTag-20260310');
     end;
+#endif
 }

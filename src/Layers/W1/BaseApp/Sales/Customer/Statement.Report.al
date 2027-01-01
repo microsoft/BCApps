@@ -192,6 +192,18 @@ report 116 Statement
                 column(CurrReportPageNoCaption; CurrReportPageNoCaptionLbl)
                 {
                 }
+                column(CompanyInfoBusinessIdCode; GetCompanyIdentityValue(1))
+                {
+                }
+                column(CompanyInfoRegHomeCity; GetCompanyIdentityValue(2))
+                {
+                }
+                column(CompanyInfoBusinessIdentityCodeCaption; GetCompanyIdentityValue(3))
+                {
+                }
+                column(CompanyInfoRegisteredHomeCityCaption; GetCompanyIdentityValue(4))
+                {
+                }
                 dataitem(CurrencyLoop; "Integer")
                 {
                     DataItemTableView = sorting(Number) where(Number = filter(1 ..));
@@ -1108,5 +1120,29 @@ report 116 Statement
         end;
         FirstCustomerPrinted := true;
     end;
-}
 
+    local procedure GetCompanyIdentityValue(ValueIndex: Integer): Text
+    var
+        BusinessIdentityCode: Text;
+        RegisteredHomeCity: Text;
+        BusinessIdentityCodeCaption: Text;
+        RegisteredHomeCityCaption: Text;
+    begin
+        OnGetCompanyIdentity(CompanyInfo, BusinessIdentityCode, RegisteredHomeCity, BusinessIdentityCodeCaption, RegisteredHomeCityCaption);
+        case ValueIndex of
+            1:
+                exit(BusinessIdentityCode);
+            2:
+                exit(RegisteredHomeCity);
+            3:
+                exit(BusinessIdentityCodeCaption);
+            4:
+                exit(RegisteredHomeCityCaption);
+        end;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetCompanyIdentity(CompanyInformation: Record "Company Information"; var BusinessIdentityCode: Text; var RegisteredHomeCity: Text; var BusinessIdentityCodeCaption: Text; var RegisteredHomeCityCaption: Text)
+    begin
+    end;
+}

@@ -561,6 +561,7 @@ codeunit 134163 "Company Init Unit Test"
         LibraryReportSelection: Codeunit "Library - Report Selection";
     begin
         ReportId := LibraryReportSelection.GetReportId(RecUsage, Sequence);
+#if not CLEAN30
         case ReportId of
             Report::"Service Contract":
                 ReportId := 13410; // Report::"Service Contract FI";
@@ -573,6 +574,7 @@ codeunit 134163 "Company Init Unit Test"
             Report::"Service Order":
                 ReportId := 13416; // Report::"Service Order FI";
         end;
+#endif
     end;
 
     local procedure CheckJobWIPMethods()

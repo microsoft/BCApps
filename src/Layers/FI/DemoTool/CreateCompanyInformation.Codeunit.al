@@ -57,8 +57,7 @@ codeunit 101079 "Create Company Information"
         CompanyInformation.Validate("Ship-to Country/Region Code", DemoDataSetup."Country/Region Code");
         CompanyInformation."Ship-to Post Code" := CreatePostCode.FindPostCode(CreatePostCode.Convert('GB-W2 8HG'));
         CompanyInformation."Ship-to City" := CreatePostCode.FindCity(CompanyInformation."Ship-to Post Code");
-        CompanyInformation."Registered Home City" := CompanyInformation.City;
-        CompanyInformation."Business Identity Code" := '1234567-8';
+        CompanyInformation.SetRegistrationInformation('1234567-8', CompanyInformation.City, false);
 
         CompanyInformation.Picture.Import(DemoDataSetup."Path to Picture Folder" + 'cronus.jpg');
 
