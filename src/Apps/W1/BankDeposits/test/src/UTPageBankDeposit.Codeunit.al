@@ -29,6 +29,7 @@ codeunit 139768 "UT Page Bank Deposit"
         SourceCodeErr: Label 'Source Code are not equal.';
         AppliesToIDErr: Label 'Applies-to ID must contain Bank Deposit No. and Line No.';
         AppliesToIDMustBeBlankErr: Label 'Applies-to ID must be blank in %1', Comment = '%1 = Gen. Journal Line';
+        BankDepositCaptionErr: Label 'The bank deposit caption must show the selected journal batch without reopening the page.';
 
     [Test]
     [HandlerFunctions('DepositTestReportRequestPageHandler')]
@@ -898,6 +899,38 @@ codeunit 139768 "UT Page Bank Deposit"
         GetBankDepositsFeature(FeatureDataUpdateStatus, ID);
         FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Disabled;
         FeatureDataUpdateStatus.Modify(true);
+    end;
+
+    [Test]
+    [HandlerFunctions('GeneralJournalTemplateListPageHandler,GeneralJournalBatchesMPH')]
+    procedure NewDepositCaptionReflectsSelectedJournalBatch()
+    var
+        BankDepositHeader: Record "Bank Deposit Header";
+        InitialGenJournalBatch: Record "Gen. Journal Batch";
+        SelectedGenJournalBatch: Record "Gen. Journal Batch";
+        BankDeposit: TestPage "Bank Deposit";
+        DepositNo: Code[20];
+    begin
+        Initialize();
+        CreateGenJournalBatch(InitialGenJournalBatch);
+        InitialGenJournalBatch.Rename(InitialGenJournalBatch."Journal Template Name", 'ACH');
+        LibraryERM.CreateGenJournalBatch(SelectedGenJournalBatch, InitialGenJournalBatch."Journal Template Name");
+        SelectedGenJournalBatch.Rename(SelectedGenJournalBatch."Journal Template Name", 'TESTING');
+        DepositNo := LibraryUtility.GenerateGUID();
+        LibraryVariableStorage.Enqueue(InitialGenJournalBatch."Journal Template Name");
+        LibraryVariableStorage.Enqueue(SelectedGenJournalBatch.Name);
+
+        BankDeposit.OpenNew();
+        BankDeposit."No.".SetValue(DepositNo);
+
+        BankDepositHeader.Get(DepositNo);
+        BankDepositHeader.TestField("Journal Template Name", SelectedGenJournalBatch."Journal Template Name");
+        BankDepositHeader.TestField("Journal Batch Name", SelectedGenJournalBatch.Name);
+        Assert.IsTrue(
+            StrPos(BankDeposit.Caption(), DepositNo + ' (' + SelectedGenJournalBatch.Name + ')') > 0,
+            BankDepositCaptionErr);
+        LibraryVariableStorage.AssertEmpty();
+        BankDeposit.Close();
     end;
 
     local procedure Initialize()
