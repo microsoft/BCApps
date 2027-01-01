@@ -119,10 +119,10 @@ codeunit 5005272 "Deliv.-Rem. Ext. Text Transfer"
         exit(MakeUpdateRequired);
     end;
 
-    procedure ReadLines(var ExtTextHeader: Record "Extended Text Header"; DocDate: Date; LanguageCode: Code[10]): Boolean
+    procedure ReadLines(var ExtTextHeader: Record "Extended Text Header"; DocDate: Date; LanguageCode: Code[10]) Result: Boolean
     var
         ExtTextLine: Record "Extended Text Line";
-        IsHandled, Result : Boolean;
+        IsHandled: Boolean;
     begin
         IsHandled := false;
         Result := false;
@@ -158,7 +158,7 @@ codeunit 5005272 "Deliv.-Rem. Ext. Text Transfer"
                 TempExtTextLine := ExtTextLine;
                 TempExtTextLine.Insert();
             until ExtTextLine.Next() = 0;
-            exit(true);
+            Result := true;
         end;
         OnAfterReadLines(TempExtTextLine, ExtTextHeader, LanguageCode);
     end;
