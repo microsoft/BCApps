@@ -3082,6 +3082,7 @@ codeunit 134776 "Document Attachment Tests"
     procedure TestDocAttachServiceOrder_ToPostedServiceInvoice_PrintToAttachment_ShowPostedDocAttach()
     var
         Customer: Record Customer;
+        CustomerDocumentAttachment: Record "Document Attachment";
         Item: Record Item;
         ItemForServiceItem: Record Item;
         ServiceItem: Record "Service Item";
@@ -3106,6 +3107,7 @@ codeunit 134776 "Document Attachment Tests"
         LibrarySales.CreateCustomer(Customer);
         RecordRef.GetTable(Customer);
         CreateDocAttachService(RecordRef, 'Cust1.jpeg', true);
+        FindDocumentAttachment(CustomerDocumentAttachment, Database::Customer, Customer."No.", 0);
         CreateDocAttachService(RecordRef, 'Cust2.jpeg', false);
 
         // [GIVEN] Item with 2 attachments, 1 marked to flow
@@ -3169,8 +3171,12 @@ codeunit 134776 "Document Attachment Tests"
         DocumentAttachment.Reset();
         DocumentAttachment.SetRange("Table ID", Database::"Service Invoice Header");
         DocumentAttachment.SetRange("No.", ServiceInvoiceHeader."No.");
-        DocumentAttachment.FindLast();
+        DocumentAttachment.SetFilter(ID, '>%1', DocumentAttachment.ID);
+        Assert.RecordCount(DocumentAttachment, 1);
+        DocumentAttachment.FindFirst();
+        Assert.AreEqual('pdf', DocumentAttachment."File Extension", 'Unexpected file extension.');
         Assert.IsSubstring(DocumentAttachment."File Name", ServiceInvoiceHeader."No.");
+        DocumentAttachment.SetRange(ID);
 
         // [THEN] Notification "Document has been printed to attachments." displayed
         Assert.AreEqual(PrintedToAttachmentTxt, LibraryVariableStorage.DequeueText(), 'Unexpected notification.');
@@ -3190,8 +3196,7 @@ codeunit 134776 "Document Attachment Tests"
         CustomerLedgerEntries.ShowDocumentAttachment.Invoke();
 
         // [THEN] Page Document Attachment Details opened with the first attachment
-        DocumentAttachment.FindFirst();
-        Assert.AreEqual(DocumentAttachment."File Name", LibraryVariableStorage.DequeueText(), 'Invalid file name');
+        Assert.AreEqual(CustomerDocumentAttachment."File Name", LibraryVariableStorage.DequeueText(), 'Invalid file name');
     end;
 
     [Test]
@@ -3199,6 +3204,7 @@ codeunit 134776 "Document Attachment Tests"
     procedure TestDocAttachServiceCreditMemo_ToPostedServiceCreditMemo_PrintToAttachment_ShowPostedDocAttach()
     var
         Customer: Record Customer;
+        CustomerDocumentAttachment: Record "Document Attachment";
         Item: Record Item;
         ServiceHeader: Record "Service Header";
         ServiceLine: Record "Service Line";
@@ -3220,6 +3226,7 @@ codeunit 134776 "Document Attachment Tests"
         LibrarySales.CreateCustomer(Customer);
         RecordRef.GetTable(Customer);
         CreateDocAttachService(RecordRef, 'Cust1.jpeg', true);
+        FindDocumentAttachment(CustomerDocumentAttachment, Database::Customer, Customer."No.", 0);
         CreateDocAttachService(RecordRef, 'Cust2.jpeg', false);
 
         // [GIVEN] Item with 2 attachments, 2 marked to flow
@@ -3272,8 +3279,12 @@ codeunit 134776 "Document Attachment Tests"
         DocumentAttachment.Reset();
         DocumentAttachment.SetRange("Table ID", Database::"Service Cr.Memo Header");
         DocumentAttachment.SetRange("No.", ServiceCrMemoHeader."No.");
-        DocumentAttachment.FindLast();
+        DocumentAttachment.SetFilter(ID, '>%1', DocumentAttachment.ID);
+        Assert.RecordCount(DocumentAttachment, 1);
+        DocumentAttachment.FindFirst();
+        Assert.AreEqual('pdf', DocumentAttachment."File Extension", 'Unexpected file extension.');
         Assert.IsSubstring(DocumentAttachment."File Name", ServiceCrMemoHeader."No.");
+        DocumentAttachment.SetRange(ID);
 
         // [THEN] Notification "Document has been printed to attachments." displayed
         Assert.AreEqual(PrintedToAttachmentTxt, LibraryVariableStorage.DequeueText(), 'Unexpected notification.');
@@ -3293,8 +3304,7 @@ codeunit 134776 "Document Attachment Tests"
         CustomerLedgerEntries.ShowDocumentAttachment.Invoke();
 
         // [THEN] Page Document Attachment Details opened with the first attachment
-        DocumentAttachment.FindFirst();
-        Assert.AreEqual(DocumentAttachment."File Name", LibraryVariableStorage.DequeueText(), 'Invalid file name');
+        Assert.AreEqual(CustomerDocumentAttachment."File Name", LibraryVariableStorage.DequeueText(), 'Invalid file name');
     end;
 
     [Test]
