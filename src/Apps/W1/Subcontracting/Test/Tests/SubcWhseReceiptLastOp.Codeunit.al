@@ -15,6 +15,7 @@ using Microsoft.Manufacturing.Subcontracting;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
+using Microsoft.Purchases.Posting;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Warehouse.Activity;
 using Microsoft.Warehouse.Document;
@@ -38,6 +39,7 @@ codeunit 149900 "Subc. Whse Receipt Last Op."
         Assert: Codeunit Assert;
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         LibraryInventory: Codeunit "Library - Inventory";
+        LibraryPurchase: Codeunit "Library - Purchase";
         LibraryRandom: Codeunit "Library - Random";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
@@ -47,6 +49,199 @@ codeunit 149900 "Subc. Whse Receipt Last Op."
         SubSetupLibrary: Codeunit "Subc. Setup Library";
         SubcWarehouseLibrary: Codeunit "Subc. Warehouse Library";
         IsInitialized: Boolean;
+        CreateReceiptErr: Label 'Create a warehouse receipt', Locked = true;
+        UseReceiptErr: Label 'Use the existing warehouse receipt %1', Comment = '%1 = Warehouse Receipt No.', Locked = true;
+
+    [Test]
+    procedure DirectReceiveRequiresWarehouseReceipt()
+    var
+        Location: Record Location;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A worksheet order requires a warehouse receipt even without put-away.
+        Initialize();
+
+        // [GIVEN] The final operation at a receive-only location has four units to receive.
+        SubcWarehouseLibrary.CreateLocationWithRequireReceiveOnly(Location);
+        CreateLastOperationOrderFromWorksheet(Location, PurchaseHeader, PurchaseLine);
+        SetQuantityToReceive(PurchaseLine, 4);
+        Commit();
+
+        // [WHEN] Receiving the full quantity directly on the order.
+        asserterror PostDirectReceipt(PurchaseHeader, false);
+
+        // [THEN] The user is directed to create a receipt and nothing is posted.
+        VerifyDirectReceiptBlocked(PurchaseLine, CreateReceiptErr);
+    end;
+
+    [Test]
+    procedure DirectPartialReceiveRequiresExistingWarehouseReceipt()
+    var
+        Location: Record Location;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        WarehouseReceiptHeader: Record "Warehouse Receipt Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A partial receipt must use the existing warehouse receipt.
+        Initialize();
+
+        // [GIVEN] A routing order at a two-step location already has a receipt for all four units.
+        SubcWarehouseLibrary.CreateLocationWithWarehouseHandling(Location);
+        CreateLastOperationOrderFromRouting(Location, PurchaseHeader, PurchaseLine);
+        SubcWarehouseLibrary.CreateWarehouseReceiptFromPurchaseOrder(PurchaseHeader, WarehouseReceiptHeader);
+        SetQuantityToReceive(PurchaseLine, 2);
+        Commit();
+
+        // [WHEN] Receiving two units directly on the released order.
+        asserterror PostDirectReceipt(PurchaseHeader, false);
+
+        // [THEN] The user is directed to the existing receipt, which remains outstanding.
+        VerifyDirectReceiptBlocked(PurchaseLine, StrSubstNo(UseReceiptErr, WarehouseReceiptHeader."No."));
+        PurchaseLine.CalcFields("Subc.Whse.Outstanding Quantity");
+        Assert.AreEqual(4, PurchaseLine."Subc.Whse.Outstanding Quantity", 'The existing receipt must remain unchanged.');
+    end;
+
+    [Test]
+    procedure DirectReceiveAndInvoiceRequiresWarehouseReceipt()
+    var
+        Location: Record Location;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Receive and Invoice cannot bypass two-step warehouse handling.
+        Initialize();
+
+        // [GIVEN] A worksheet order at a two-step location has no warehouse receipt.
+        SubcWarehouseLibrary.CreateLocationWithWarehouseHandling(Location);
+        CreateLastOperationOrderFromWorksheet(Location, PurchaseHeader, PurchaseLine);
+        SetQuantityToReceive(PurchaseLine, 4);
+        PurchaseHeader.Validate("Vendor Invoice No.", PurchaseHeader."No.");
+        PurchaseHeader.Modify(true);
+        Commit();
+
+        // [WHEN] Receiving and invoicing all four units on the order.
+        asserterror PostDirectReceipt(PurchaseHeader, true);
+
+        // [THEN] Neither receipt nor invoice is posted.
+        VerifyDirectReceiptBlocked(PurchaseLine, CreateReceiptErr);
+    end;
+
+    [Test]
+    procedure DirectPartialReceiveAndInvoiceChecksLaterLastOperation()
+    var
+        Location: Record Location;
+        OrdinaryLine: Record "Purchase Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A directly receivable first line does not exempt a later final operation.
+        Initialize();
+
+        // [GIVEN] The first item is at an ordinary location and the second requires receipt.
+        SubcWarehouseLibrary.CreateLocationWithRequireReceiveOnly(Location);
+        CreateLastOperationOrderFromRouting(Location, PurchaseHeader, PurchaseLine);
+        CreateOrdinaryLineBefore(PurchaseLine, OrdinaryLine);
+        SetQuantityToReceive(PurchaseLine, 2);
+        PurchaseHeader.Validate("Vendor Invoice No.", PurchaseHeader."No.");
+        PurchaseHeader.Modify(true);
+        Commit();
+
+        // [WHEN] Posting Receive and Invoice for the first item and half the final operation.
+        asserterror PostDirectReceipt(PurchaseHeader, true);
+
+        // [THEN] The entire order remains unposted.
+        VerifyDirectReceiptBlocked(PurchaseLine, CreateReceiptErr);
+        VerifyReceivedQuantity(OrdinaryLine, 0);
+    end;
+
+    [Test]
+    procedure ZeroLastOperationQuantityAllowsOrdinaryReceipt()
+    var
+        Location: Record Location;
+        OrdinaryLine: Record "Purchase Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] An unselected final operation must not block receiving another item.
+        Initialize();
+
+        // [GIVEN] Only the ordinary line has a quantity to receive.
+        SubcWarehouseLibrary.CreateLocationWithRequireReceiveOnly(Location);
+        CreateLastOperationOrderFromRouting(Location, PurchaseHeader, PurchaseLine);
+        CreateOrdinaryLineBefore(PurchaseLine, OrdinaryLine);
+        SetQuantityToReceive(PurchaseLine, 0);
+
+        // [WHEN] Receiving directly on the order.
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+
+        // [THEN] The ordinary item alone is received.
+        VerifyReceivedQuantity(OrdinaryLine, 1);
+        VerifyReceivedQuantity(PurchaseLine, 0);
+    end;
+
+    [Test]
+    procedure WarehouseReceiptPostsWorksheetLastOperationOnce()
+    var
+        Location: Record Location;
+        PostedWhseReceiptHeader: Record "Posted Whse. Receipt Header";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ReceiveBin: Record Bin;
+        WarehouseReceiptHeader: Record "Warehouse Receipt Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A warehouse receipt posts four units once without put-away.
+        Initialize();
+
+        // [GIVEN] A warehouse receipt for a worksheet order at a receive-only location.
+        SubcWarehouseLibrary.CreateLocationWithRequireReceiveOnlyAndBinMandatory(Location, ReceiveBin);
+        CreateLastOperationOrderFromWorksheet(Location, PurchaseHeader, PurchaseLine);
+        SubcWarehouseLibrary.CreateWarehouseReceiptFromPurchaseOrder(PurchaseHeader, WarehouseReceiptHeader);
+
+        // [WHEN] Posting through the warehouse.
+        SubcWarehouseLibrary.PostWarehouseReceipt(WarehouseReceiptHeader, PostedWhseReceiptHeader);
+
+        // [THEN] The purchase receipt, output and capacity each account for exactly four units.
+        VerifyLastOperationReceivedOnce(PurchaseLine);
+    end;
+
+    [Test]
+    procedure WarehouseReceiptAndPutAwayPostRoutingLastOperationOnce()
+    var
+        Location: Record Location;
+        PostedWhseReceiptHeader: Record "Posted Whse. Receipt Header";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PutAwayBin: Record Bin;
+        ReceiveBin: Record Bin;
+        WarehouseActivityHeader: Record "Warehouse Activity Header";
+        WarehouseReceiptHeader: Record "Warehouse Receipt Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Registering the put-away must not post the final operation twice.
+        Initialize();
+
+        // [GIVEN] A warehouse receipt for a routing order at a two-step location.
+        SubcWarehouseLibrary.CreateLocationWithWarehouseHandlingAndBins(Location, ReceiveBin, PutAwayBin);
+        CreateLastOperationOrderFromRouting(Location, PurchaseHeader, PurchaseLine);
+        SubcWarehouseLibrary.CreateWarehouseReceiptFromPurchaseOrder(PurchaseHeader, WarehouseReceiptHeader);
+
+        // [WHEN] Posting the receipt and registering its put-away.
+        SubcWarehouseLibrary.PostWarehouseReceipt(WarehouseReceiptHeader, PostedWhseReceiptHeader);
+        VerifyWarehouseQuantity(PurchaseLine, 4);
+        SubcWarehouseLibrary.CreatePutAwayFromPostedWhseReceipt(PostedWhseReceiptHeader, WarehouseActivityHeader);
+        LibraryWarehouse.RegisterWhseActivity(WarehouseActivityHeader);
+
+        // [THEN] Four units are put away, with only one receipt, output and capacity entry.
+        SubcWarehouseLibrary.VerifyBinContents(Location.Code, PutAwayBin.Code, PurchaseLine."No.", 4);
+        VerifyLastOperationReceivedOnce(PurchaseLine);
+    end;
 
     local procedure Initialize()
     begin
@@ -713,6 +908,165 @@ codeunit 149900 "Subc. Whse Receipt Last Op."
         // [THEN] Error is thrown because put-away is already registered
         asserterror Codeunit.Run(Codeunit::"Undo Purchase Receipt Line", PurchRcptLine);
         Assert.ExpectedError('because warehouse activity lines have already been created.');
+    end;
+
+    local procedure CreateLastOperationProductionOrder(Location: Record Location; var ProductionOrder: Record "Production Order"; var RoutingNo: Code[20]; var WorkCenterNo: Code[20])
+    var
+        Item: Record Item;
+        MachineCenter: array[2] of Record "Machine Center";
+        Vendor: Record Vendor;
+        VendorLocation: Record Location;
+        WorkCenter: array[2] of Record "Work Center";
+    begin
+        SubcWarehouseLibrary.CreateAndCalculateNeededWorkAndMachineCenter(WorkCenter, MachineCenter, true);
+        SubcWarehouseLibrary.CreateItemForProductionIncludeRoutingAndProdBOM(Item, WorkCenter, MachineCenter);
+        RoutingNo := Item."Routing No.";
+        WorkCenterNo := WorkCenter[2]."No.";
+        SubcWarehouseLibrary.UpdateProdBomAndRoutingWithRoutingLink(Item, WorkCenterNo);
+
+        Vendor.Get(WorkCenter[2]."Subcontractor No.");
+        Vendor."Subc. Location Code" := Location.Code;
+        Vendor."Location Code" := LibraryWarehouse.CreateLocationWithInventoryPostingSetup(VendorLocation);
+        Vendor.Modify();
+        SubcWarehouseLibrary.CreateAndRefreshProductionOrder(
+            ProductionOrder, "Production Order Status"::Released, ProductionOrder."Source Type"::Item, Item."No.", 4, Location.Code);
+        SubcWarehouseLibrary.UpdateSubMgmtSetupWithReqWkshTemplate();
+    end;
+
+    local procedure CreateLastOperationOrderFromRouting(Location: Record Location; var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line")
+    var
+        ProductionOrder: Record "Production Order";
+        RoutingNo: Code[20];
+        WorkCenterNo: Code[20];
+    begin
+        CreateLastOperationProductionOrder(Location, ProductionOrder, RoutingNo, WorkCenterNo);
+        SubcWarehouseLibrary.CreateSubcontractingOrderFromProdOrderRouting(RoutingNo, WorkCenterNo, ProductionOrder."No.", PurchaseLine);
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        VerifyLastOperationSetup(PurchaseLine, Location);
+    end;
+
+    local procedure CreateLastOperationOrderFromWorksheet(Location: Record Location; var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line")
+    var
+        ProductionOrder: Record "Production Order";
+        RoutingNo: Code[20];
+        WorkCenterNo: Code[20];
+    begin
+        CreateLastOperationProductionOrder(Location, ProductionOrder, RoutingNo, WorkCenterNo);
+        SubcWarehouseLibrary.CreateSubcontractingOrdersViaWorksheet(ProductionOrder."No.", PurchaseHeader);
+
+        // The worksheet can generate a separate order for the earlier subcontractor.
+        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
+        PurchaseLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        PurchaseLine.SetRange("Routing No.", RoutingNo);
+        PurchaseLine.SetRange("Work Center No.", WorkCenterNo);
+        PurchaseLine.FindFirst();
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        VerifyLastOperationSetup(PurchaseLine, Location);
+    end;
+
+    local procedure CreateOrdinaryLineBefore(PurchaseLine: Record "Purchase Line"; var OrdinaryLine: Record "Purchase Line")
+    var
+        Location: Record Location;
+        FirstLine: Record "Purchase Line";
+    begin
+        FirstLine.SetRange("Document Type", PurchaseLine."Document Type");
+        FirstLine.SetRange("Document No.", PurchaseLine."Document No.");
+        FirstLine.FindFirst();
+        OrdinaryLine.Validate("Document Type", PurchaseLine."Document Type");
+        OrdinaryLine.Validate("Document No.", PurchaseLine."Document No.");
+        OrdinaryLine."Line No." := FirstLine."Line No." div 2;
+        OrdinaryLine.Insert(true);
+        OrdinaryLine.Validate(Type, OrdinaryLine.Type::Item);
+        OrdinaryLine.Validate("No.", LibraryInventory.CreateItemNo());
+        OrdinaryLine.Validate("Location Code", LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location));
+        OrdinaryLine.Validate(Quantity, 1);
+        OrdinaryLine.Validate("Qty. to Receive", 1);
+        OrdinaryLine.Modify(true);
+    end;
+
+    local procedure SetQuantityToReceive(var PurchaseLine: Record "Purchase Line"; Quantity: Decimal)
+    begin
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.Validate("Qty. to Receive", Quantity);
+        PurchaseLine.Modify(true);
+    end;
+
+    local procedure PostDirectReceipt(PurchaseHeader: Record "Purchase Header"; Invoice: Boolean)
+    var
+        PurchasePost: Codeunit "Purch.-Post";
+    begin
+        PurchaseHeader.Receive := true;
+        PurchaseHeader.Invoice := Invoice;
+        PurchasePost.SetSuppressCommit(true);
+        PurchasePost.Run(PurchaseHeader);
+    end;
+
+    local procedure VerifyLastOperationSetup(PurchaseLine: Record "Purchase Line"; Location: Record Location)
+    var
+        ProductionOrderLine: Record "Prod. Order Line";
+    begin
+        Assert.IsTrue(PurchaseLine.IsSubcontractingLineWithLastOperation(ProductionOrderLine), 'Expected a released final operation.');
+        Assert.AreEqual(Location.Code, PurchaseLine."Location Code", 'The line should use the production location.');
+        Assert.IsTrue(Location."Require Receive", 'Warehouse receipt should be required.');
+        Assert.IsFalse(Location."Directed Put-away and Pick", 'Directed handling must be disabled.');
+        Assert.AreEqual(4, PurchaseLine.Quantity, 'Expected a four-unit subcontracting order.');
+    end;
+
+    local procedure VerifyDirectReceiptBlocked(PurchaseLine: Record "Purchase Line"; ExpectedGuidance: Text)
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        PurchaseInvoiceHeader: Record "Purch. Inv. Header";
+        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
+        WarehouseEntry: Record "Warehouse Entry";
+    begin
+        Assert.ExpectedError(ExpectedGuidance);
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyReceivedQuantity(PurchaseLine, 0);
+        PurchaseReceiptLine.SetRange("Order No.", PurchaseLine."Document No.");
+        Assert.RecordIsEmpty(PurchaseReceiptLine);
+        PurchaseInvoiceHeader.SetRange("Order No.", PurchaseLine."Document No.");
+        Assert.RecordIsEmpty(PurchaseInvoiceHeader);
+        WarehouseEntry.SetRange("Item No.", PurchaseLine."No.");
+        WarehouseEntry.SetRange("Location Code", PurchaseLine."Location Code");
+        Assert.RecordIsEmpty(WarehouseEntry);
+        ItemLedgerEntry.SetRange("Item No.", PurchaseLine."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+        Assert.RecordIsEmpty(ItemLedgerEntry);
+        CapacityLedgerEntry.SetRange("Order No.", PurchaseLine."Prod. Order No.");
+        Assert.RecordIsEmpty(CapacityLedgerEntry);
+    end;
+
+    local procedure VerifyReceivedQuantity(PurchaseLine: Record "Purchase Line"; ExpectedQuantity: Decimal)
+    begin
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        Assert.AreEqual(ExpectedQuantity, PurchaseLine."Quantity Received", 'Unexpected quantity received.');
+        Assert.AreEqual(0, PurchaseLine."Quantity Invoiced", 'Nothing should be invoiced.');
+    end;
+
+    local procedure VerifyLastOperationReceivedOnce(PurchaseLine: Record "Purchase Line")
+    var
+        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
+    begin
+        VerifyReceivedQuantity(PurchaseLine, 4);
+        PurchaseReceiptLine.SetRange("Order No.", PurchaseLine."Document No.");
+        PurchaseReceiptLine.SetRange("Order Line No.", PurchaseLine."Line No.");
+        Assert.RecordCount(PurchaseReceiptLine, 1);
+        PurchaseReceiptLine.FindFirst();
+        Assert.AreEqual(4, PurchaseReceiptLine.Quantity, 'Expected a single receipt for four units.');
+        VerifyItemLedgerEntriesExist(PurchaseLine."No.", PurchaseLine."Location Code", 4);
+        VerifyCapacityLedgerEntriesExist(PurchaseLine."Prod. Order No.", PurchaseLine."Work Center No.", 4);
+        VerifyWarehouseQuantity(PurchaseLine, 4);
+    end;
+
+    local procedure VerifyWarehouseQuantity(PurchaseLine: Record "Purchase Line"; ExpectedQuantity: Decimal)
+    var
+        WarehouseEntry: Record "Warehouse Entry";
+    begin
+        WarehouseEntry.SetRange("Item No.", PurchaseLine."No.");
+        WarehouseEntry.SetRange("Location Code", PurchaseLine."Location Code");
+        WarehouseEntry.CalcSums(Quantity);
+        Assert.AreEqual(ExpectedQuantity, WarehouseEntry.Quantity, 'Unexpected net quantity in the warehouse.');
     end;
 
     [ConfirmHandler]
