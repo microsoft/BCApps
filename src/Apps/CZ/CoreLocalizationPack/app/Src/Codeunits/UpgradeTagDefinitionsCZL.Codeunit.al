@@ -52,6 +52,7 @@ codeunit 31016 "Upgrade Tag Definitions CZL"
         PerCompanyUpgradeTags.Add(GetEETTaxpayerCertificateCodeUpgradeTag());
         PerCompanyUpgradeTags.Add(GetEETBusinessPremisesExtendedDescriptionUpgradeTag());
         PerCompanyUpgradeTags.Add(GetVATControlReportXMLFormatUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetUnreliablePayerEntryEnumsUpgradeTag());
     end;
 
     procedure GetDataVersion174PerDatabaseUpgradeTag(): Code[250]
@@ -242,5 +243,10 @@ codeunit 31016 "Upgrade Tag Definitions CZL"
     procedure GetVATControlReportXMLFormatUpgradeTag(): Code[250]
     begin
         exit('CZL-665400-VATControlReportXMLFormat030117-20261216');
+    end;
+
+    internal procedure GetUnreliablePayerEntryEnumsUpgradeTag(): Code[250]
+    begin
+        exit('CZL-658687-UnreliablePayerEntryEnums-20261110');
     end;
 }
