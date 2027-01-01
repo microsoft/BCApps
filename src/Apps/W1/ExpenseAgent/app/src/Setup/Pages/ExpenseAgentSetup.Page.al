@@ -333,8 +333,7 @@ page 6996 "Expense Agent Setup"
                         ExpenseUser."No." := Rec."Default Approver No.";
                         if ExpenseUser."No." <> '' then
                             ExpenseUsers.SetRecord(ExpenseUser);
-                        ExpenseUser.SetFilter("E-mail", '<>%1', '');
-                        ExpenseUser.SetRange("Is a System User", true);
+                        ExpenseUser.FilterToBusinessCentralUsers(ExpenseUser);
                         ExpenseUsers.SetTableView(ExpenseUser);
                         ExpenseUsers.LookupMode(true);
                         if ExpenseUsers.RunModal() = Action::LookupOK then begin

@@ -86,6 +86,8 @@ codeunit 148305 "Expense Test"
         ReceiptDatedBeforeExchRateErr: Label 'You cannot upload a receipt dated before %1 for currency %2. Please update the Currency Exchange Rates setup or contact your administrator before proceeding.', Comment = '%1 = Currency Date, %2 = Currency Code';
         OnlyBCUserCanApproveErr: Label 'Expense user %2 cannot be an approver because no user in Business Central has %1 as their Microsoft 365 authentication email. Make sure a Business Central user exists whose Microsoft 365 authentication email matches the expense user''s email.', Comment = '%1 = Email, %2 = Expense User No.';
         ExistingApproverTxt: Label 'User "%1" already has user "%2" as an approver.', Comment = '%1, %2 = Expense User names';
+        ApproverMustBeListedErr: Label 'The expense user who can approve must be listed in the Approver lookup.';
+        NonApproverMustNotBeListedErr: Label 'The expense user who cannot approve must not be listed in the Approver lookup.';
 
     [Test]
     procedure NoCannotBeUpdatedInExpenseManuallyIfManualNosIsFalse()
@@ -6009,6 +6011,92 @@ codeunit 148305 "Expense Test"
     end;
 
     [Test]
+    procedure FilterToBusinessCentralUsersMatchesEmailRegardlessOfCasing()
+    var
+        MatchingExpenseUser: Record "Expense User";
+        NoBCUserExpenseUser: Record "Expense User";
+        NoEmailExpenseUser: Record "Expense User";
+        FilteredExpenseUser: Record "Expense User";
+        UserName: Code[50];
+        UserEmail: Text[80];
+    begin
+        // [SCENARIO 665310] Only expense users whose email matches a Business Central authentication email are kept, regardless of casing.
+        Initialize();
+
+        // [GIVEN] A Business Central user whose authentication email is lowercase.
+        UserName := CopyStr(LibraryRandom.RandText(50), 1, 50);
+        UserEmail := UserName + '@example.com';
+        CreateUserWithEmail(UserName, LowerCase(UserEmail));
+
+        // [GIVEN] An expense user "A" with the same email in uppercase.
+        LibraryExpense.CreateExpenseUser(MatchingExpenseUser);
+        MatchingExpenseUser.Validate("E-mail", UpperCase(UserEmail));
+        MatchingExpenseUser.Modify();
+
+        // [GIVEN] An expense user "B" whose email matches no Business Central user.
+        LibraryExpense.CreateExpenseUser(NoBCUserExpenseUser);
+        NoBCUserExpenseUser.Validate("E-mail", CopyStr(LibraryRandom.RandText(30), 1, 30) + '@nomatch.example');
+        NoBCUserExpenseUser.Modify();
+
+        // [GIVEN] An expense user "C" without an email.
+        LibraryExpense.CreateExpenseUser(NoEmailExpenseUser);
+        NoEmailExpenseUser."E-mail" := '';
+        NoEmailExpenseUser.Modify();
+
+        // [WHEN] The expense users are filtered to Business Central users.
+        FilteredExpenseUser.FilterToBusinessCentralUsers(FilteredExpenseUser);
+
+        // [THEN] Only "A" remains.
+        Assert.RecordCount(FilteredExpenseUser, 1);
+        FilteredExpenseUser.FindFirst();
+        Assert.AreEqual(
+            MatchingExpenseUser."No.",
+            FilteredExpenseUser."No.",
+            StrSubstNo(ValueMustBeEqualErr, FilteredExpenseUser.FieldCaption("No."), MatchingExpenseUser."No.", FilteredExpenseUser.TableCaption()));
+    end;
+
+    [Test]
+    [HandlerFunctions('ApproverLookupModalPageHandler')]
+    procedure ApproverLookupListsApproverWhoseEmailCasingDiffersFromBCUser()
+    var
+        ApproverExpenseUser: Record "Expense User";
+        NonApproverExpenseUser: Record "Expense User";
+        SubmitterExpenseUser: Record "Expense User";
+        ExpenseUserPage: TestPage "Expense User";
+        UserName: Code[50];
+        UserEmail: Text[80];
+    begin
+        // [SCENARIO 665310] An expense user who can approve is listed in the Approver lookup even when the email casing differs from the Business Central user.
+        Initialize();
+
+        // [GIVEN] A Business Central user whose authentication email is lowercase.
+        UserName := CopyStr(LibraryRandom.RandText(50), 1, 50);
+        UserEmail := UserName + '@example.com';
+        CreateUserWithEmail(UserName, LowerCase(UserEmail));
+
+        // [GIVEN] Expense user "A" who can approve and has the email in uppercase.
+        LibraryExpense.CreateExpenseUser(ApproverExpenseUser);
+        ApproverExpenseUser.Validate("E-mail", UpperCase(UserEmail));
+        ApproverExpenseUser.Validate("Can Approve", true);
+        ApproverExpenseUser.Modify();
+
+        // [GIVEN] Expense user "N" who cannot approve and expense user "U".
+        LibraryExpense.CreateExpenseUser(NonApproverExpenseUser);
+        LibraryExpense.CreateExpenseUser(SubmitterExpenseUser);
+
+        // [WHEN] The Approver lookup is opened on the Expense User card of "U".
+        LibraryVariableStorage.Enqueue(ApproverExpenseUser."No.");
+        LibraryVariableStorage.Enqueue(NonApproverExpenseUser."No.");
+        ExpenseUserPage.OpenEdit();
+        ExpenseUserPage.GoToRecord(SubmitterExpenseUser);
+        ExpenseUserPage.ApproverName.AssistEdit();
+
+        // [THEN] "A" is listed and "N" is not, as verified in ApproverLookupModalPageHandler.
+        ExpenseUserPage.Close();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     procedure AddingExpenseUserWithUnassignedApprovalSetupFromApproverCardAssignsApprover()
     var
         ApproverExpenseUser: Record "Expense User";
@@ -6480,6 +6568,14 @@ codeunit 148305 "Expense Test"
     procedure ExpensesModalPageHandler(var Expenses: TestPage Expenses)
     begin
         Expenses.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ApproverLookupModalPageHandler(var ExpenseUsers: TestPage "Expense Users")
+    begin
+        Assert.IsTrue(ExpenseUsers.GoToKey(LibraryVariableStorage.DequeueText()), ApproverMustBeListedErr);
+        Assert.IsFalse(ExpenseUsers.GoToKey(LibraryVariableStorage.DequeueText()), NonApproverMustNotBeListedErr);
+        ExpenseUsers.Cancel().Invoke();
     end;
 
     [ModalPageHandler]
