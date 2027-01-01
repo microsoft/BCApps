@@ -5,6 +5,7 @@
 namespace Microsoft.Inventory.Item;
 
 using Microsoft.Finance.Dimension;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Inventory.Planning;
 using Microsoft.Inventory.Setup;
 
@@ -208,7 +209,8 @@ page 1384 "Item Templ. Card"
                     {
                         ApplicationArea = Basic, Suite;
                         Importance = Additional;
-                        ShowMandatory = true;
+                        ShowMandatory = UseVAT;
+                        Visible = UseVAT;
                     }
                     field("Tax Group Code"; Rec."Tax Group Code")
                     {
@@ -255,6 +257,7 @@ page 1384 "Item Templ. Card"
                 {
                     ApplicationArea = Basic, Suite;
                     Importance = Additional;
+                    Visible = UseVAT;
                 }
                 field("Price/Profit Calculation"; Rec."Price/Profit Calculation")
                 {
@@ -593,13 +596,19 @@ page 1384 "Item Templ. Card"
     end;
 
     trigger OnOpenPage()
+    var
+        GLSetup: Record "General Ledger Setup";
     begin
+        GLSetup.SetLoadFields(GLSetup."VAT in Use");
+        GLSetup.Get();
+        UseVAT := GLSetup."VAT in Use";
         EnablePlanningControls();
         EnableShowVariantMandatory();
     end;
 
     var
         ShowVariantMandatoryDefaultYes: Boolean;
+        UseVAT: Boolean;
 
     protected var
         TimeBucketEnable: Boolean;

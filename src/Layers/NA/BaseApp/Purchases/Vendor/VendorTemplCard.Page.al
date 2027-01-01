@@ -5,6 +5,7 @@
 namespace Microsoft.Purchases.Vendor;
 
 using Microsoft.Finance.Dimension;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Address;
 
 page 1386 "Vendor Templ. Card"
@@ -198,6 +199,7 @@ page 1386 "Vendor Templ. Card"
                 field("Validate EU Vat Reg. No."; Rec."Validate EU Vat Reg. No.")
                 {
                     ApplicationArea = Basic, Suite;
+                    Visible = UseVAT;
                 }
                 field("Pay-to Vendor No."; Rec."Pay-to Vendor No.")
                 {
@@ -218,6 +220,7 @@ page 1386 "Vendor Templ. Card"
                 {
                     ApplicationArea = Basic, Suite;
                     Importance = Additional;
+                    Visible = UseVAT;
                 }
                 field("Price Calculation Method"; Rec."Price Calculation Method")
                 {
@@ -238,6 +241,7 @@ page 1386 "Vendor Templ. Card"
                     {
                         ApplicationArea = Basic, Suite;
                         Importance = Additional;
+                        Visible = UseVAT;
                     }
                     field("Vendor Posting Group"; Rec."Vendor Posting Group")
                     {
@@ -443,11 +447,17 @@ page 1386 "Vendor Templ. Card"
     }
 
     trigger OnOpenPage()
+    var
+        GLSetup: Record "General Ledger Setup";
     begin
+        GLSetup.SetLoadFields(GLSetup."VAT in Use");
+        GLSetup.Get();
+        UseVAT := GLSetup."VAT in Use";
         IsCountyVisible := FormatAddress.UseCounty(Rec."Country/Region Code");
     end;
 
     var
         FormatAddress: Codeunit "Format Address";
         IsCountyVisible: Boolean;
+        UseVAT: Boolean;
 }
