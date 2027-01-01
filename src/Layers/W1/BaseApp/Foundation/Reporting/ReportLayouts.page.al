@@ -799,25 +799,13 @@ page 9660 "Report Layouts"
         ReplaceConfirmationTxt: Label 'This action will replace the layout file of the currently selected layout "%1". Do you want to continue ?', Comment = '%1 = LayoutName';
         LayoutStatusChangedMsg: Label '%1 layout(s) set to %2.', Comment = '%1 = Number of layouts updated, %2 = Status name';
         NoBodyLayoutsForReportMsg: Label 'Report %1 has no body layouts, so there is nothing to set a theme or header/footer on. Only a body layout carries them: a theme and header/footer are merged onto it when the report renders.', Comment = '%1 = report ID';
-        DeletePartWithReferencesQst: Label 'Layout part "%1" is referenced in the Tenant Report Layout Configuration. Deleting it will clear those references and may result in reports rendering without the expected header/footer or theme. Do you want to continue?', Comment = '%1 = Layout Name';
+        DeletePartWithReferencesQst: Label 'Layout part "%1" is referenced in report layout configuration or selections. Deleting it will clear those references and may change the inherited header/footer or theme. Do you want to continue?', Comment = '%1 = Layout Name';
         SystemModifiedByDisplayName: Text;
         SystemCreatedByDisplayName: Text;
 
     local procedure HasCompositePartReferences(ReportLayoutList: Record "Report Layout List"): Boolean
-    var
-        TenantReportLayoutCfg: Record "Tenant Report Layout Cfg";
-        CompositeName: Text;
     begin
-        // Filter with the same stored-length value the assignment/clear paths use (CopyStr to the field length),
-        // otherwise a composite name longer than the field would never match the truncated stored value and the
-        // "part is still referenced" warning would be skipped even though the part is assigned.
-        CompositeName := LookupHelper.EncodeCompositeName(ReportLayoutList."Application ID", ReportLayoutList.Name);
-        TenantReportLayoutCfg.SetRange("Header Part Name", CopyStr(CompositeName, 1, MaxStrLen(TenantReportLayoutCfg."Header Part Name")));
-        if not TenantReportLayoutCfg.IsEmpty() then
-            exit(true);
-        TenantReportLayoutCfg.SetRange("Header Part Name");
-        TenantReportLayoutCfg.SetRange("Theme Part Name", CopyStr(CompositeName, 1, MaxStrLen(TenantReportLayoutCfg."Theme Part Name")));
-        exit(not TenantReportLayoutCfg.IsEmpty());
+        exit(LookupHelper.CountPartAssignments(ReportLayoutList) > 0);
     end;
 
     internal procedure SetIncludeUnapproved()

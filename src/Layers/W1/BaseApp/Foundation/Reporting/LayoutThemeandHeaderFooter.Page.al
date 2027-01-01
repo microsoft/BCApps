@@ -56,7 +56,7 @@ page 9670 "Layout Theme and Header/Footer"
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Theme source';
-                    ToolTip = 'Specifies where the theme resolves from: This layout, Report default, Company (Company Information), or Global default.';
+                    ToolTip = 'Specifies the effective theme source, including selections, layout and report configuration, company and global defaults, or AL declarations.';
                 }
                 field(HeaderFooterField; HeaderDisplay)
                 {
@@ -68,7 +68,7 @@ page 9670 "Layout Theme and Header/Footer"
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Header/Footer source';
-                    ToolTip = 'Specifies where the header/footer resolves from: This layout, Report default, Company (Company Information), or Global default.';
+                    ToolTip = 'Specifies the effective header/footer source, including selections, layout and report configuration, company and global defaults, or AL declarations.';
                 }
             }
         }
@@ -101,26 +101,8 @@ page 9670 "Layout Theme and Header/Footer"
     }
 
     trigger OnAfterGetRecord()
-    var
-        HeaderResolved: Boolean;
-        ThemeResolved: Boolean;
     begin
-        // This page is filtered to a single report, so the layout-independent report/global defaults are identical for
-        // every row. Resolve them once and only do the per-layout lookups for each rendered row.
-        if not ReportLevelResolved then begin
-            LookupHelper.GetReportLevelPartDisplays(Rec."Report ID", ReportHeaderDisplay, ReportHeaderSource, ReportThemeDisplay, ReportThemeSource);
-            ReportLevelResolved := true;
-        end;
-
-        LookupHelper.GetLayoutLevelPartDisplays(Rec."Report ID", LookupHelper.CompositeLayoutKey(Rec), HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource, HeaderResolved, ThemeResolved);
-        if not HeaderResolved then begin
-            HeaderDisplay := ReportHeaderDisplay;
-            HeaderSource := ReportHeaderSource;
-        end;
-        if not ThemeResolved then begin
-            ThemeDisplay := ReportThemeDisplay;
-            ThemeSource := ReportThemeSource;
-        end;
+        LookupHelper.GetResolvedPartDisplays(Rec."Report ID", LookupHelper.CompositeLayoutKey(Rec), HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
     end;
 
     trigger OnAfterGetCurrRecord()
@@ -140,13 +122,8 @@ page 9670 "Layout Theme and Header/Footer"
     var
         LookupHelper: Codeunit "Composite Layout Lookup Helper";
         BodyLayoutSelected: Boolean;
-        ReportLevelResolved: Boolean;
         ThemeDisplay: Text;
         ThemeSource: Text;
         HeaderDisplay: Text;
         HeaderSource: Text;
-        ReportHeaderDisplay: Text;
-        ReportHeaderSource: Text;
-        ReportThemeDisplay: Text;
-        ReportThemeSource: Text;
 }

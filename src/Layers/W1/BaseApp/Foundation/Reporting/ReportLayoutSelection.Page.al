@@ -305,6 +305,7 @@ page 9652 "Report Layout Selection"
         ShowLayoutPartsMsg: Label 'Header/Footer Part: %1\Theme Part: %2', Comment = '%1 = resolved header/footer part, %2 = resolved theme part';
         PartWithSourceTxt: Label '%1 (from %2)', Comment = '%1 = part name, %2 = where the part is resolved from';
         SelectReportFirstErr: Label 'Select a report before using this action.';
+        SwitchCompanyForPartsErr: Label 'Select the current company (%1) to show effective layout parts. To inspect another company, switch to that company first.', Comment = '%1 = current company name';
 
     procedure UpdateRec()
     begin
@@ -558,9 +559,6 @@ page 9652 "Report Layout Selection"
 
     local procedure ShowResolvedLayoutParts()
     var
-        DefaultReportLayoutList: Record "Report Layout List";
-        ReportLayoutsImpl: Codeunit "Report Layouts Impl.";
-        LayoutKey: Text;
         HeaderDisplay: Text;
         HeaderSource: Text;
         ThemeDisplay: Text;
@@ -569,14 +567,10 @@ page 9652 "Report Layout Selection"
         if Rec."Report ID" = 0 then
             Error(SelectReportFirstErr);
 
-        ReportLayoutsImpl.SetSelectedCompany(SelectedCompany);
-        if ReportLayoutsImpl.GetDefaultReportLayoutSelection(Rec."Report ID", DefaultReportLayoutList) then
-            LayoutKey := LookupHelper.CompositeLayoutKey(DefaultReportLayoutList);
+        if SelectedCompany <> CompanyName() then
+            Error(SwitchCompanyForPartsErr, CompanyName());
 
-        if LayoutKey <> '' then
-            LookupHelper.GetResolvedPartDisplays(Rec."Report ID", LayoutKey, HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource)
-        else
-            LookupHelper.GetReportLevelPartDisplays(Rec."Report ID", HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
+        LookupHelper.GetReportLevelPartDisplays(Rec."Report ID", HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
 
         Message(ShowLayoutPartsMsg, FormatPartDisplay(HeaderDisplay, HeaderSource), FormatPartDisplay(ThemeDisplay, ThemeSource));
     end;
