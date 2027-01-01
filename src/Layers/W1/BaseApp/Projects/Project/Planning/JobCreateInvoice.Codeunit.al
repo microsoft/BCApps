@@ -306,14 +306,17 @@ codeunit 1002 "Job Create-Invoice"
         IsHandled: Boolean;
         GroupMultipleCustomer: Boolean;
         InvoicePerProjectTask: Boolean;
+        SkipClear: Boolean;
     begin
         IsHandled := false;
+        SkipClear := false;
         OnBeforeCreateSalesInvoiceJobTask(
-          JobTask2, PostingDate, InvoicePerTask, NoOfInvoices, OldJobNo, OldJobTaskNo, LastJobTask, IsHandled);
+          JobTask2, PostingDate, InvoicePerTask, NoOfInvoices, OldJobNo, OldJobTaskNo, LastJobTask, IsHandled, SkipClear);
         if IsHandled then
             exit;
 
-        ClearAll();
+        if not SkipClear then
+            ClearAll();
         if not LastJobTask then begin
             JobTask := JobTask2;
             if JobTask."Job No." = '' then
@@ -1327,7 +1330,7 @@ codeunit 1002 "Job Create-Invoice"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCreateSalesInvoiceJobTask(var JobTask2: Record "Job Task"; PostingDate: Date; InvoicePerTask: Boolean; var NoOfInvoices: Integer; var OldJobNo: Code[20]; var OldJobTaskNo: Code[20]; LastJobTask: Boolean; var IsHandled: Boolean)
+    local procedure OnBeforeCreateSalesInvoiceJobTask(var JobTask2: Record "Job Task"; PostingDate: Date; InvoicePerTask: Boolean; var NoOfInvoices: Integer; var OldJobNo: Code[20]; var OldJobTaskNo: Code[20]; LastJobTask: Boolean; var IsHandled: Boolean; var SkipClear: Boolean)
     begin
     end;
 
