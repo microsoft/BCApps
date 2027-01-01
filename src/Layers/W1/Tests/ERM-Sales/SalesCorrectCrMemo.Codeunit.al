@@ -1043,6 +1043,77 @@ codeunit 137026 "Sales Correct Cr. Memo"
             StrSubstNo(PostedSalesInvoiceNotCancelledErr, SalesInvoiceHeader."No."));
     end;
 
+    [Test]
+    procedure CanCancelSalesCrMemoWithoutDiscountPostingWhenSalesLineDiscAccountIsEmpty()
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+        Item: Record Item;
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+    begin
+        // [SCENARIO 658550] Cassie can cancel a Posted Sales Credit Memo without line discounts when discount posting is disabled and the line discount account is empty.
+        Initialize();
+
+        // [GIVEN] Discount posting is disabled
+        LibrarySales.SetDiscountPosting(SalesReceivablesSetup."Discount Posting"::"No Discounts");
+
+        // [WHEN] Cancel the Sales Invoice by Credit Memo with Inventory item type.
+        CancelInvoiceByCreditMemoWithItemType(SalesCrMemoHeader, Item.Type::Inventory, GeneralPostingSetup);
+        CleanSalesLineDiscAccountOnGenPostingSetup(GeneralPostingSetup);
+        Commit();
+
+        // [THEN] no errors occur when Cancel the Sales Credit Memo without discount posting and with empty line discount account
+        CancelCrMemo(SalesCrMemoHeader);
+
+        LibrarySmallBusiness.FindSalesCorrectiveInvoice(SalesInvoiceHeader, SalesCrMemoHeader);
+
+        RestoreGenPostingSetup(GeneralPostingSetup);
+    end;
+
+    [Test]
+    procedure CanCancelSalesCrMemoWithLineDiscountRoundedToZeroWhenSalesLineDiscAccountIsEmpty()
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesLine: Record "Sales Line";
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+    begin
+        // [SCENARIO 658550] Cassie can cancel a Posted Sales Credit Memo when line discount posting is enabled but the line discount amount rounds to zero and the line discount account is empty.
+        Initialize();
+
+        // [GIVEN] Line discount posting is enabled
+        LibrarySales.SetDiscountPosting(SalesReceivablesSetup."Discount Posting"::"Line Discounts");
+
+        // [GIVEN] Posted sales invoice with a 1% line discount on a 0.10 line, so the discount amount rounds to 0
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, CreateItemNo(), LibraryRandom.RandIntInRange(10, 20));
+        SalesLine.Validate("Unit Price", LibraryRandom.RandIntInRange(10, 20));
+        SalesLine.Validate("Line Discount %", LibraryRandom.RandIntInRange(1, 2));
+        SalesLine.Modify(true);
+        GeneralPostingSetup.Get(SalesLine."Gen. Bus. Posting Group", SalesLine."Gen. Prod. Posting Group");
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [GIVEN] Invoice is cancelled by a credit memo and the line discount account is empty
+        CancelInvoice(SalesCrMemoHeader, SalesInvoiceHeader);
+        SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
+        SalesCrMemoLine.CalcSums("Line Discount Amount");
+        SalesCrMemoLine.TestField("Line Discount Amount", 0);
+        CleanSalesLineDiscAccountOnGenPostingSetup(GeneralPostingSetup);
+        Commit();
+
+        // [WHEN] Cancel the Sales Credit Memo
+        CancelCrMemo(SalesCrMemoHeader);
+
+        // [THEN] Corrective invoice is created
+        LibrarySmallBusiness.FindSalesCorrectiveInvoice(SalesInvoiceHeader, SalesCrMemoHeader);
+
+        RestoreGenPostingSetup(GeneralPostingSetup);
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -1363,6 +1434,7 @@ codeunit 137026 "Sales Correct Cr. Memo"
     begin
         GeneralPostingSetup.Get(OldGeneralPostingSetup."Gen. Bus. Posting Group", OldGeneralPostingSetup."Gen. Prod. Posting Group");
         GeneralPostingSetup."COGS Account" := OldGeneralPostingSetup."COGS Account";
+        GeneralPostingSetup."Sales Line Disc. Account" := OldGeneralPostingSetup."Sales Line Disc. Account";
         GeneralPostingSetup.Modify();
     end;
 
@@ -1463,6 +1535,15 @@ codeunit 137026 "Sales Correct Cr. Memo"
         Assert.IsFalse(SalesInvLine.IsEmpty, InvRoundingLineDoesNotExistErr);
     end;
 
+    local procedure CleanSalesLineDiscAccountOnGenPostingSetup(var OldGeneralPostingSetup: Record "General Posting Setup")
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+    begin
+        GeneralPostingSetup.Copy(OldGeneralPostingSetup);
+        GeneralPostingSetup.Validate("Sales Line Disc. Account", '');
+        GeneralPostingSetup.Modify(true);
+    end;
+
     [ModalPageHandler]
     procedure ApplyCustomerEntriesModalPageHandler(var ApplyCustomerEntries: TestPage "Apply Customer Entries")
     begin
@@ -1476,4 +1557,3 @@ codeunit 137026 "Sales Correct Cr. Memo"
         Reply := true;
     end;
 }
-
