@@ -93,6 +93,7 @@ codeunit 31362 "Match Bank Payment CZB"
                     SearchRuleLineCZB."Banking Transaction Type"::Debit:
                         GenJournalLine.SetFilter("Amount (LCY)", '<0');
                 end;
+                OnCodeOnAfterSetFilters(GenJournalLine, SearchRuleLineCZB);
                 if not GenJournalLine.IsEmpty() then begin
                     OriginalGenJournalLine := GenJournalLine;
                     SearchRuleLineCZB.TestField("Account Type");
@@ -114,6 +115,7 @@ codeunit 31362 "Match Bank Payment CZB"
                     GenJournalLine.Validate("Document Type");
                     GenJournalLine."Search Rule Line No. CZB" := SearchRuleLineCZB."Line No.";
                     GenJournalLine.Description := OriginalGenJournalLine.Description;
+                    OnCodeOnBeforeModifyGenJournalLine(GenJournalLine, SearchRuleLineCZB);
                     GenJournalLine.Modify();
                 end;
                 GenJournalLine.SetRange(Description);
@@ -123,6 +125,7 @@ codeunit 31362 "Match Bank Payment CZB"
                 GenJournalLine.SetRange("Bank Account No. CZL");
                 GenJournalLine.SetRange("IBAN CZL");
                 GenJournalLine.SetRange("Amount (LCY)");
+                OnCodeOnAfterResetFilters(GenJournalLine, SearchRuleLineCZB);
             end else begin
                 // search rule
                 TempMatchBankPaymentBufferCZB.Reset();
@@ -505,6 +508,21 @@ codeunit 31362 "Match Bank Payment CZB"
     local procedure BuildAppliesToID(GenJournalLine: Record "Gen. Journal Line"): Code[50]
     begin
         exit(CopyStr(StrSubstNo(AppliesToIDTok, GenJournalLine."Document No.", Format(GenJournalLine."Line No.")), 1, MaxStrLen(GenJournalLine."Applies-to ID")));
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCodeOnAfterSetFilters(var GenJournalLine: Record "Gen. Journal Line"; SearchRuleLineCZB: Record "Search Rule Line CZB")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCodeOnBeforeModifyGenJournalLine(var GenJournalLine: Record "Gen. Journal Line"; SearchRuleLineCZB: Record "Search Rule Line CZB")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCodeOnAfterResetFilters(var GenJournalLine: Record "Gen. Journal Line"; SearchRuleLineCZB: Record "Search Rule Line CZB")
+    begin
     end;
 
     [IntegrationEvent(false, false)]
