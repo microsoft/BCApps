@@ -142,11 +142,11 @@ codeunit 148021 "Payment Export Sunshine"
         // Pre-Exercise
         PaymentJournal.OPENEDIT();
         PaymentJournal.CurrentJnlBatchName.SETVALUE(GenJournalBatch.Name);
-        PaymentJournal."Recipient Bank Account".ACTIVATE();
-        PaymentJournal."Recipient Bank Account".ASSERTEQUALS(RecipientBankAccount);
+        PaymentJournal."Recipient Bank Account Code".ACTIVATE();
+        PaymentJournal."Recipient Bank Account Code".ASSERTEQUALS(RecipientBankAccount);
 
         // Exercise
-        PaymentJournal."Recipient Bank Account".SETVALUE('');
+        PaymentJournal."Recipient Bank Account Code".SETVALUE('');
         PaymentJournal.OK().INVOKE();
 
         // Verify
@@ -561,11 +561,11 @@ codeunit 148021 "Payment Export Sunshine"
         // Pre-Exercise
         PaymentJournal.OPENEDIT();
         PaymentJournal.CurrentJnlBatchName.SETVALUE(GenJournalBatch.Name);
-        PaymentJournal."Recipient Bank Account".ACTIVATE();
-        PaymentJournal."Recipient Bank Account".ASSERTEQUALS('');
+        PaymentJournal."Recipient Bank Account Code".ACTIVATE();
+        PaymentJournal."Recipient Bank Account Code".ASSERTEQUALS('');
 
         // Exercise
-        PaymentJournal."Recipient Bank Account".LOOKUP();
+        PaymentJournal."Recipient Bank Account Code".LOOKUP();
         PaymentJournal.OK().INVOKE();
 
         // Verify
