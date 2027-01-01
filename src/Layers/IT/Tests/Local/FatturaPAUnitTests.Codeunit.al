@@ -11,6 +11,7 @@ codeunit 144208 "FatturaPA Unit Tests"
     var
         Assert: Codeunit Assert;
         LibrarySales: Codeunit "Library - Sales";
+        LibraryService: Codeunit "Library - Service";
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryRandom: Codeunit "Library - Random";
@@ -18,6 +19,7 @@ codeunit 144208 "FatturaPA Unit Tests"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryITLocalization: Codeunit "Library - IT Localization";
         IsInitialized: Boolean;
+        FatturaPATxt: Label 'FATTURAPA', Locked = true;
 
     [Test]
     procedure FCYConvertsToLCYWhenPrepareDocumentToExport()
@@ -258,6 +260,154 @@ codeunit 144208 "FatturaPA Unit Tests"
         LineItem.TestField("No.", Item."No.");
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesOrder_EnabledValidate_BlankedPACode_BlankedPmtMethod_ShipOnly()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
+        SalesLine: Record "Sales Line";
+    begin
+        // [FEATURE] [Sales] [Order]
+        // [SCENARIO] FatturaPA validation does not block shipment-only posting
+        Initialize();
+
+        // [GIVEN] Sales Setup "Validate Document On Posting" = TRUE
+        LibraryITLocalization.SetValidateDocumentOnPostingSales(true, FatturaPATxt);
+
+        // [GIVEN] Sales order with blanked PA Code and blanked Payment Method
+        LibrarySales.CreateSalesHeader(
+          SalesHeader, SalesHeader."Document Type"::Order, LibraryITLocalization.CreateFatturaCustomerNo(''));
+        SalesHeader.Validate("Payment Method Code", '');
+        SalesHeader.Validate("Payment Terms Code", LibraryITLocalization.CreateFatturaPaymentTermsCode());
+        SalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(
+          SalesLine, SalesHeader, SalesLine.Type::Item, LibraryInventory.CreateItemNo(), 1);
+
+        // [WHEN] Post shipment only
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        // [THEN] Shipment is posted without invoice-only FatturaPA validation
+        SalesShipmentHeader.SetRange("Order No.", SalesHeader."No.");
+        Assert.RecordIsNotEmpty(SalesShipmentHeader);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServiceOrder_EnabledValidate_BlankedPACode_BlankedPmtMethod_ShipOnly()
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceItem: Record "Service Item";
+        ServiceItemLine: Record "Service Item Line";
+        ServiceLine: Record "Service Line";
+        ServiceShipmentHeader: Record "Service Shipment Header";
+    begin
+        // [FEATURE] [Service] [Order]
+        // [SCENARIO] FatturaPA validation does not block service shipment-only posting
+        Initialize();
+
+        // [GIVEN] Service Setup "Validate Document On Posting" = TRUE
+        LibraryITLocalization.SetValidateDocumentOnPostingService(true, FatturaPATxt);
+
+        // [GIVEN] Service order with blanked PA Code and blanked Payment Method
+        LibraryService.CreateServiceHeader(
+          ServiceHeader, ServiceHeader."Document Type"::Order, LibraryITLocalization.CreateFatturaCustomerNo(''));
+        ServiceHeader.Validate("Payment Method Code", '');
+        ServiceHeader.Validate("Payment Terms Code", LibraryITLocalization.CreateFatturaPaymentTermsCode());
+        ServiceHeader.Modify(true);
+        LibraryService.CreateServiceItem(ServiceItem, ServiceHeader."Customer No.");
+        LibraryService.CreateServiceItemLine(ServiceItemLine, ServiceHeader, ServiceItem."No.");
+        LibraryService.CreateServiceLineWithQuantity(
+          ServiceLine, ServiceHeader, ServiceLine.Type::Item, LibraryInventory.CreateItemNo(), 1);
+        ServiceLine.Validate("Service Item Line No.", ServiceItemLine."Line No.");
+        ServiceLine.Modify(true);
+
+        // [WHEN] Post shipment only
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, false);
+
+        // [THEN] Shipment is posted without invoice-only FatturaPA validation
+        ServiceShipmentHeader.SetRange("Order No.", ServiceHeader."No.");
+        Assert.RecordIsNotEmpty(ServiceShipmentHeader);
+    end;
+
+    [Test]
+    [HandlerFunctions('MissingServicePaymentMethodErrorMessagesPageHandler')]
+    [Scope('OnPrem')]
+    procedure ServiceInvoice_EnabledValidate_RejectsMissingPaymentMethod()
+    var
+        ServiceHeader: Record "Service Header";
+    begin
+        // [FEATURE] [Service] [Invoice] [FatturaPA]
+        // [SCENARIO] The invoice posting flag is not initialized yet when FatturaPA validation runs
+        Initialize();
+        LibraryITLocalization.SetValidateDocumentOnPostingService(true, FatturaPATxt);
+        CreateServiceDocument(ServiceHeader, ServiceHeader."Document Type"::Invoice, LibraryITLocalization.CreateFatturaCustomerNo('1234567'), '');
+
+        // [WHEN] A standalone service invoice is posted without a payment method
+        // Pass Invoice = false to exercise standalone document-type validation before Service-Post normalizes the flag.
+        asserterror LibraryService.PostServiceOrder(ServiceHeader, true, false, false);
+
+        // [THEN] FatturaPA rejects posting and displays the payment-method diagnostic
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('MissingServicePaymentMethodErrorMessagesPageHandler')]
+    [Scope('OnPrem')]
+    procedure ServiceCrMemo_EnabledValidate_RejectsMissingPaymentMethod()
+    var
+        ServiceHeader: Record "Service Header";
+    begin
+        // [FEATURE] [Service] [Credit Memo] [FatturaPA]
+        // [SCENARIO] Standalone credit memos must be validated before posting
+        Initialize();
+        LibraryITLocalization.SetValidateDocumentOnPostingService(true, FatturaPATxt);
+        CreateServiceDocument(ServiceHeader, ServiceHeader."Document Type"::"Credit Memo", LibraryITLocalization.CreateFatturaCustomerNo('1234567'), '');
+
+        // [WHEN] A standalone service credit memo is posted without a payment method
+        // Pass Invoice = false to exercise standalone document-type validation before Service-Post normalizes the flag.
+        asserterror LibraryService.PostServiceOrder(ServiceHeader, true, false, false);
+
+        // [THEN] FatturaPA rejects posting and displays the payment-method diagnostic
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('MissingServicePaymentMethodErrorMessagesPageHandler')]
+    [Scope('OnPrem')]
+    procedure ServiceOrder_EnabledValidate_InvoiceRejectsMissingPaymentMethod()
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceItem: Record "Service Item";
+        ServiceItemLine: Record "Service Item Line";
+        ServiceLine: Record "Service Line";
+    begin
+        // [FEATURE] [Service] [Order] [Invoice] [FatturaPA]
+        // [SCENARIO] Order invoicing is validated, unlike shipment-only posting
+        Initialize();
+        LibraryITLocalization.SetValidateDocumentOnPostingService(true, FatturaPATxt);
+        LibraryService.CreateServiceHeader(
+          ServiceHeader, ServiceHeader."Document Type"::Order, LibraryITLocalization.CreateFatturaCustomerNo('1234567'));
+        ServiceHeader.Validate("Payment Method Code", '');
+        ServiceHeader.Validate("Payment Terms Code", LibraryITLocalization.CreateFatturaPaymentTermsCode());
+        ServiceHeader.Modify(true);
+        LibraryService.CreateServiceItem(ServiceItem, ServiceHeader."Customer No.");
+        LibraryService.CreateServiceItemLine(ServiceItemLine, ServiceHeader, ServiceItem."No.");
+        LibraryService.CreateServiceLineWithQuantity(
+          ServiceLine, ServiceHeader, ServiceLine.Type::Item, LibraryInventory.CreateItemNo(), 1);
+        ServiceLine.Validate("Service Item Line No.", ServiceItemLine."Line No.");
+        ServiceLine.Modify(true);
+
+        // [WHEN] Service order invoice posting is requested with blank payment method
+        asserterror LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+
+        // [THEN] The invoice is rejected by FatturaPA validation
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
     local procedure Initialize()
     begin
         LibrarySetupStorage.Restore();
@@ -267,7 +417,39 @@ codeunit 144208 "FatturaPA Unit Tests"
         LibraryITLocalization.SetupFatturaPA();
         LibrarySetupStorage.Save(DATABASE::"Company Information");
         LibrarySetupStorage.Save(DATABASE::"Sales & Receivables Setup");
+        LibrarySetupStorage.Save(DATABASE::"Service Mgt. Setup");
         IsInitialized := true;
+    end;
+
+    local procedure CreateServiceDocument(var ServiceHeader: Record "Service Header"; DocumentType: Enum "Service Document Type"; CustomerNo: Code[20]; PaymentMethodCode: Code[10])
+    var
+        ServiceLine: Record "Service Line";
+    begin
+        LibraryService.CreateServiceHeader(ServiceHeader, DocumentType, CustomerNo);
+        ServiceHeader.Validate("Payment Method Code", PaymentMethodCode);
+        ServiceHeader.Validate("Payment Terms Code", LibraryITLocalization.CreateFatturaPaymentTermsCode());
+        ServiceHeader.Modify(true);
+
+        LibraryService.CreateServiceLineWithQuantity(
+          ServiceLine, ServiceHeader, ServiceLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithSalesSetup(), 1);
+        ServiceLine.Validate("Unit Price", LibraryRandom.RandDecInRange(1000, 2000, 2));
+        ServiceLine.Modify(true);
+    end;
+
+    [PageHandler]
+    [Scope('OnPrem')]
+    procedure MissingServicePaymentMethodErrorMessagesPageHandler(var ErrorMessages: TestPage "Error Messages")
+    var
+        ServiceHeader: Record "Service Header";
+        PaymentMethodErrorFound: Boolean;
+    begin
+        if ErrorMessages.First() then
+            repeat
+                if StrPos(ErrorMessages.Description.Value, ServiceHeader.FieldCaption("Payment Method Code")) > 0 then
+                    PaymentMethodErrorFound := true;
+            until not ErrorMessages.Next();
+
+        Assert.IsTrue(PaymentMethodErrorFound, 'The FatturaPA payment-method validation message was not shown.');
     end;
 
     local procedure CreateSalesInvoiceFCY(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line")
