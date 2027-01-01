@@ -11,6 +11,7 @@ using Microsoft.CRM.Team;
 using Microsoft.Finance.Dimension;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Foundation.Shipping;
 using Microsoft.Inventory.Location;
 using Microsoft.Purchases.Posting;
@@ -75,6 +76,24 @@ report 404 "Purchase - Quote"
             {
             }
             column(PayToContactEmail; PayToContact."E-Mail")
+            {
+            }
+            column(ExternalDocumentNoCaption; ExternalDocumentNoCaptionLbl)
+            {
+            }
+            column(PaymentTermsDescCaption; PaymentTermsDescCaptionLbl)
+            {
+            }
+            column(SubtotalCaption; SubtotalCaptionLbl)
+            {
+            }
+            column(VATAmountCaption; VATAmountCaptionLbl)
+            {
+            }
+            column(TotalAmountCaption; TotalAmountCaptionLbl)
+            {
+            }
+            column(TotalInclVATCaption; TotalInclVATCaptionLbl)
             {
             }
             dataitem(CopyLoop; "Integer")
@@ -165,6 +184,20 @@ report 404 "Purchase - Quote"
                     {
                     }
                     column(YourRef_PurchHdr; "Purchase Header"."Your Reference")
+                    {
+                    }
+                    column(VendorOrderNo_PurchHdr; "Purchase Header"."Vendor Order No.")
+                    {
+                    }
+                    column(CurrencyCode_PurchHdr; "Purchase Header"."Currency Code")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(RequestedReceiptDate_PurchHdr; "Purchase Header"."Requested Receipt Date")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(PaymentTermsDesc; PaymentTerms.Description)
                     {
                     }
                     column(VendAddr7; VendAddr[7])
@@ -342,6 +375,22 @@ report 404 "Purchase - Quote"
                         }
                         column(RoundLoop_Number; Number)
                         {
+                        }
+                        column(DirectUnitCost_PurchaseLine; "Purchase Line"."Direct Unit Cost")
+                        {
+                            AutoFormatExpression = "Purchase Header"."Currency Code";
+                            AutoFormatType = 2;
+                            IncludeCaption = true;
+                        }
+                        column(LineDiscount_PurchaseLine; "Purchase Line"."Line Discount %")
+                        {
+                            IncludeCaption = true;
+                        }
+                        column(LineAmount_PurchaseLine; "Purchase Line"."Line Amount")
+                        {
+                            AutoFormatExpression = "Purchase Header"."Currency Code";
+                            AutoFormatType = 1;
+                            IncludeCaption = true;
                         }
                         column(Purchase_Line___Expected_Receipt_Date__Control55Caption; Purchase_Line___Expected_Receipt_Date__Control55CaptionLbl)
                         {
@@ -703,6 +752,7 @@ report 404 "Purchase - Quote"
 #pragma warning restore AA0074
         DummyCompanyInfo: Record "Company Information";
         ShipmentMethod: Record "Shipment Method";
+        PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
         TempPurchaseLine: Record "Purchase Line" temporary;
         DimSetEntry1: Record "Dimension Set Entry";
@@ -752,6 +802,12 @@ report 404 "Purchase - Quote"
         PayToContactPhoneNoLbl: Label 'Pay-to Contact Phone No.';
         PayToContactMobilePhoneNoLbl: Label 'Pay-to Contact Mobile Phone No.';
         PayToContactEmailLbl: Label 'Pay-to Contact E-Mail';
+        ExternalDocumentNoCaptionLbl: Label 'External Document No.';
+        PaymentTermsDescCaptionLbl: Label 'Payment Terms';
+        SubtotalCaptionLbl: Label 'Subtotal';
+        VATAmountCaptionLbl: Label 'VAT Amount';
+        TotalAmountCaptionLbl: Label 'Total Amount';
+        TotalInclVATCaptionLbl: Label 'Total Incl. VAT';
 
     protected var
         CompanyInfo: Record "Company Information";
@@ -793,6 +849,7 @@ report 404 "Purchase - Quote"
     begin
         FormatDocument.SetPurchaser(SalesPurchPerson, PurchaseHeader."Purchaser Code", PurchaserText);
         FormatDocument.SetShipmentMethod(ShipmentMethod, PurchaseHeader."Shipment Method Code", PurchaseHeader."Language Code");
+        FormatDocument.SetPaymentTerms(PaymentTerms, PurchaseHeader."Payment Terms Code", PurchaseHeader."Language Code");
         ReferenceText := FormatDocument.SetText(PurchaseHeader."Your Reference" <> '', PurchaseHeader.FieldCaption("Your Reference"));
         VATNoText := FormatDocument.SetText(PurchaseHeader."VAT Registration No." <> '', PurchaseHeader.FieldCaption("VAT Registration No."));
     end;
