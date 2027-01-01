@@ -1138,6 +1138,7 @@ codeunit 144037 "ERM Telebank"
     var
         ProposalLine: Record "Proposal Line";
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         BankAccountNo: Code[20];
         DefaultDimension1Code: Code[20];
         DefaultDimension2Code: Code[20];
@@ -1151,6 +1152,8 @@ codeunit 144037 "ERM Telebank"
           DefaultDimension1Code, DefaultDimension2Code);
         // [GIVEN] "Proposal Line" - "PL"
         CreateProposalLineEmployee(ProposalLine, Employee."No.", BankAccountNo);
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
+        ProposalLine.TestField("Bank Account No.", EmployeeBankAccount."Bank Account No.");
         // [WHEN] Validate Bank of Proposal Line
         ProposalLine.Validate("Bank Account Code", '');
         // [THEN] PL."Shorcut Dimension 1 Code" = X1 and PL."Shortcut Dimension 2 Code" = X2

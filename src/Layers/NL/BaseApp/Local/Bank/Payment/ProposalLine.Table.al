@@ -99,7 +99,8 @@ table 11000000 "Proposal Line"
                                         Validate("Bank Account Code", Empl."Preferred Bank Account Code");
 #if not CLEAN30
 #pragma warning disable AL0432
-                                    Validate("Bank", Empl."No.");
+                                    if Empl."Preferred Bank Account Code" = '' then
+                                        Validate("Bank", Empl."No.");
 #pragma warning restore AL0432
 #endif
                                 end;
