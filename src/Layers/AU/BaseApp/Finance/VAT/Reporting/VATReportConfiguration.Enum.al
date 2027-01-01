@@ -8,6 +8,10 @@ namespace Microsoft.Finance.VAT.Reporting;
 /// Defines VAT report configuration types determining report format and processing behavior.
 /// Controls validation rules, submission methods, and data collection requirements for different VAT report types.
 /// </summary>
+#if CLEANSCHEMA33
+// The obsolete BAS member is replaced by the AU-local member and migrated by Upgrade BAS Report Type.
+#pragma warning disable AS0083
+#endif
 enum 740 "VAT Report Configuration"
 {
     Extensible = true;
@@ -25,5 +29,19 @@ enum 740 "VAT Report Configuration"
     /// Intrastat report for statistical reporting of goods movement within EU.
     /// </summary>
     value(2; "Intrastat Report") { Caption = 'Intrastat Report'; }
-    value(3; "BAS Report") { Caption = 'BAS Report'; }
+#if not CLEANSCHEMA33
+// Retain the published BAS value until the schema cutover, including in clean builds.
+#pragma warning disable AS0105
+    value(3; "BAS Report")
+    {
+        Caption = 'BAS Report';
+        ObsoleteState = Pending;
+        ObsoleteReason = 'Use the AU-local BAS Report AU value after the report type upgrade.';
+        ObsoleteTag = '30.0';
+    }
+#pragma warning restore AS0105
+#endif
 }
+#if CLEANSCHEMA33
+#pragma warning restore AS0083
+#endif

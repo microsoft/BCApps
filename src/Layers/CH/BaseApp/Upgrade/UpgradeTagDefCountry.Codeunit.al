@@ -21,6 +21,14 @@ codeunit 9997 "Upgrade Tag Def - Country"
         PerCompanyUpgradeTags.Add(GetReportSelectionForDeliveryReminderTestTag());
         PerCompanyUpgradeTags.Add(GetPhysInvntOrdersUpgradeTag());
         PerCompanyUpgradeTags.Add(GetCleanupPhysOrders());
+#if CLEANSCHEMA33
+        PerCompanyUpgradeTags.Add(GetServiceDeclarationReportTypeTag());
+#endif
+    end;
+
+    procedure GetServiceDeclarationReportTypeTag(): Code[250]
+    begin
+        exit('MS-DACH-ServiceDeclarationReportType-20261214');
     end;
 
     procedure GetPhysInvntOrdersUpgradeTag(): Code[250]

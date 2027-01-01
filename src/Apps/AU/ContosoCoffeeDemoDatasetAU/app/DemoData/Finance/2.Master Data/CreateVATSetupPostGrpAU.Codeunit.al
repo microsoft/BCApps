@@ -71,8 +71,9 @@ codeunit 17168 "Create VAT Setup Post.Grp. AU"
     var
         ContosoVATStatement: Codeunit "Contoso VAT Statement";
         CreateVATReportSetup: Codeunit "Create VAT Report Setup";
+        VATReportMediator: Codeunit "VAT Report Mediator";
     begin
-        ContosoVATStatement.InsertVATReportConfiguration(Enum::"VAT Report Configuration"::"BAS Report", CreateVATReportSetup.CurrentVersion(), Codeunit::"VAT Report Suggest Lines", Codeunit::"VAT Report Validate");
+        ContosoVATStatement.InsertVATReportConfiguration(VATReportMediator.GetBASReportType(), CreateVATReportSetup.CurrentVersion(), Codeunit::"VAT Report Suggest Lines", Codeunit::"VAT Report Validate");
         UpdateVatReportConfiguration();
     end;
 
@@ -82,8 +83,9 @@ codeunit 17168 "Create VAT Setup Post.Grp. AU"
         CreateVATReportSetup: Codeunit "Create VAT Report Setup";
         CreateAUVATStatement: Codeunit "Create AU VAT Statement";
         CreateVATStatement: Codeunit "Create VAT Statement";
+        VATReportMediator: Codeunit "VAT Report Mediator";
     begin
-        VATReportConfiguration.Get(VATReportConfiguration."VAT Report Type"::"BAS Report", CreateVATReportSetup.CurrentVersion());
+        VATReportConfiguration.Get(VATReportMediator.GetBASReportType(), CreateVATReportSetup.CurrentVersion());
         VATReportConfiguration.Validate("Submission Codeunit ID", Codeunit::"BAS Export");
         VATReportConfiguration.Validate("VAT Statement Template", CreateAUVATStatement.BASTemplateName());
         VATReportConfiguration.Validate("VAT Statement Name", CreateVATStatement.VATStatementName());
