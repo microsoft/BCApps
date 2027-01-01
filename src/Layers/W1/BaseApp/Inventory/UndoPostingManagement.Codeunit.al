@@ -319,7 +319,7 @@ codeunit 5817 "Undo Posting Management"
         if IsHandled then
             exit;
 
-        WarehouseActivityLine.SetSourceFilter(SourceType, SourceSubtype, SourceID, SourceRefNo, -1, true);
+        WarehouseActivityLine.SetSourceFilter(SourceType, SourceSubtype, SourceID, SourceRefNo, true);
         if not WarehouseActivityLine.IsEmpty() then begin
             if UndoType = DATABASE::"Assembly Line" then
                 Error(PutAwayLinesCreatedErr, UndoLineNo);

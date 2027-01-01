@@ -10,6 +10,8 @@ using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Tracking;
+using Microsoft.Projects.Project.Job;
+using Microsoft.Projects.Project.Planning;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
@@ -70,7 +72,7 @@ table 5773 "Registered Whse. Activity Line"
             Caption = 'Source Line No.';
             ToolTip = 'Specifies the line number of the source document that the entry originates from.';
         }
-        field(8; "Source Subline No."; Integer)
+        field(8; "Source Subline No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Source Subline No.';
@@ -469,7 +471,7 @@ table 5773 "Registered Whse. Activity Line"
         WarehouseEntries.RunModal();
     end;
 
-    procedure SetSourceFilter(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer; SetKey: Boolean)
+    procedure SetSourceFilter(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger; SetKey: Boolean)
     var
         Item: Record Item;
         PostedWhseReceiptLine: Record "Posted Whse. Receipt Line";
@@ -481,7 +483,7 @@ table 5773 "Registered Whse. Activity Line"
             SetRange("Source Subtype", SourceSubType);
         SetRange("Source No.", SourceNo);
         SetRange("Source Line No.", SourceLineNo);
-        if SourceSubLineNo >= 0 then
+        if (SourceSubLineNo >= 0) or (SourceType in [Database::Job, Database::"Job Planning Line"]) then
             SetRange("Source Subline No.", SourceSubLineNo);
 
         PostedWhseReceiptLine.SetLoadFields("Source Type", "Source Subtype", "Source No.", "Source Line No.", "Item No.");
@@ -586,7 +588,7 @@ table 5773 "Registered Whse. Activity Line"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterSetSourceFilter(var RegisteredWhseActivityLine: Record "Registered Whse. Activity Line"; SourceType: Integer; SourceSubtype: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer; SetKey: Boolean)
+    local procedure OnAfterSetSourceFilter(var RegisteredWhseActivityLine: Record "Registered Whse. Activity Line"; SourceType: Integer; SourceSubtype: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger; SetKey: Boolean)
     begin
     end;
 

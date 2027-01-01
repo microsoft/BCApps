@@ -29,7 +29,7 @@ table 1022 "Job Planning Line Invoice"
             Editable = false;
             TableRelation = "Job Task"."Job Task No." where("Job No." = field("Job No."));
         }
-        field(3; "Job Planning Line No."; Integer)
+        field(3; "Job Planning Line No."; BigInteger)
         {
             Caption = 'Project Planning Line No.';
             Editable = false;

@@ -945,7 +945,7 @@ table 210 "Job Journal Line"
             else
             if ("Ledger Entry Type" = const("G/L Account")) "G/L Entry";
         }
-        field(1019; "Job Planning Line No."; Integer)
+        field(1019; "Job Planning Line No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Project Planning Line No.';

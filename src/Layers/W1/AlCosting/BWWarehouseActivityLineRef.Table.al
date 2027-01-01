@@ -46,7 +46,7 @@ table 103335 "BW Warehouse Activity Line Ref"
             BlankZero = true;
             Editable = false;
         }
-        field(8; "Source Subline No."; Integer)
+        field(8; "Source Subline No."; BigInteger)
         {
             BlankZero = true;
             Editable = false;

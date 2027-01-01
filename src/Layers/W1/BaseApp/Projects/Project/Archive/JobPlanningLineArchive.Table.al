@@ -33,7 +33,7 @@ table 5137 "Job Planning Line Archive"
 
     fields
     {
-        field(1; "Line No."; Integer)
+        field(1; "Line No."; BigInteger)
         {
             Caption = 'Line No.';
             ToolTip = 'Specifies the planning line''s entry number.';
@@ -236,7 +236,7 @@ table 5137 "Job Planning Line Archive"
             TableRelation = Item;
             DataClassification = CustomerContent;
         }
-        field(904; "Attached to Line No."; Integer)
+        field(904; "Attached to Line No."; BigInteger)
         {
             Caption = 'Attached to Line No.';
             DataClassification = CustomerContent;

@@ -1424,7 +1424,7 @@ table 181 "Posted Gen. Journal Line"
         /// <summary>
         /// Project planning line number linking posted entries to specific job planning lines for project progress tracking.
         /// </summary>
-        field(1020; "Job Planning Line No."; Integer)
+        field(1020; "Job Planning Line No."; BigInteger)
         {
             AccessByPermission = TableData Job = R;
             BlankZero = true;

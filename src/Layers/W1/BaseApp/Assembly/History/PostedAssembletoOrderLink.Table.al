@@ -38,7 +38,7 @@ table 914 "Posted Assemble-to-Order Link"
             TableRelation = if ("Document Type" = const("Sales Shipment")) "Sales Shipment Line" where("Document No." = field("Document No."),
                                                                                                       "Line No." = field("Document Line No."));
         }
-        field(14; "Document Line No."; Integer)
+        field(14; "Document Line No."; BigInteger)
         {
             Caption = 'Document Line No.';
         }

@@ -27,7 +27,7 @@ codeunit 5995 "Service Warehouse Mgt."
         MustNotBeGreaterErr: Label 'must not be greater than %1 units', Comment = '%1 - Quantity';
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"WMS Management", 'OnShowSourceDocLine', '', true, false)]
-    local procedure OnShowSourceDocLine(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer)
+    local procedure OnShowSourceDocLine(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger)
     var
         ServiceLine: Record "Service Line";
         IsHandled: Boolean;

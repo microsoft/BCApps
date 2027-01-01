@@ -69,7 +69,7 @@ table 103332 "BW Warehouse Entry Ref"
         {
             BlankZero = true;
         }
-        field(24; "Source Subline No."; Integer)
+        field(24; "Source Subline No."; BigInteger)
         {
         }
         field(25; "Source Document"; Option)

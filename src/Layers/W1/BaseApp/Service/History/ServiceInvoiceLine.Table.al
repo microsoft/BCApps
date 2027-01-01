@@ -399,7 +399,7 @@ table 5993 "Service Invoice Line"
                 Rec.ShowDimensions();
             end;
         }
-        field(1019; "Job Planning Line No."; Integer)
+        field(1019; "Job Planning Line No."; BigInteger)
         {
             AccessByPermission = TableData Job = R;
             BlankZero = true;

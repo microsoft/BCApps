@@ -19,7 +19,7 @@ codeunit 5998 "Job Warehouse Mgt."
         WhseValidateSourceLine: Codeunit "Whse. Validate Source Line";
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"WMS Management", 'OnShowSourceDocLine', '', false, false)]
-    local procedure OnShowSourceDocLine(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer)
+    local procedure OnShowSourceDocLine(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger)
     begin
         if SourceType = Database::"Job Planning Line" then
             ShowJobPlanningLine(SourceLineNo);

@@ -24,7 +24,7 @@ table 1615 "Office Job Journal"
             Caption = 'Project Task No.';
             ToolTip = 'Specifies the number of the related project task.';
         }
-        field(3; "Job Planning Line No."; Integer)
+        field(3; "Job Planning Line No."; BigInteger)
         {
             Caption = 'Project Planning Line No.';
         }

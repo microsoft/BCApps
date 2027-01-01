@@ -6367,7 +6367,7 @@ codeunit 136302 "Job Consumption Purchase"
         Assert.RecordIsEmpty(ValueEntry);
     end;
 
-    local procedure AttachJobToPurchaseDocument(JobTask: Record "Job Task"; PurchaseHeader: Record "Purchase Header"; JobPlanningLineNo: Integer)
+    local procedure AttachJobToPurchaseDocument(JobTask: Record "Job Task"; PurchaseHeader: Record "Purchase Header"; JobPlanningLineNo: BigInteger)
     var
         PurchaseLine: Record "Purchase Line";
     begin

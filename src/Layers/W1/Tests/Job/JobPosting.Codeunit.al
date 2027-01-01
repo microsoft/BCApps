@@ -3901,7 +3901,7 @@ codeunit 136309 "Job Posting"
         Assert.AreEqual(ItemLedgerEntry."Entry No.", ReservEntry."Appl.-to Item Entry", ApplToItemEntryErr);
     end;
 
-    local procedure VerifyValuesOnJobPlanningLine(JobNo: Code[20]; JobTaskNo: Code[20]; LineNo: Integer; LineType: Enum "Job Planning Line Line Type"; No: Code[20]; Quantity: Decimal; UnitPrice: Decimal)
+    local procedure VerifyValuesOnJobPlanningLine(JobNo: Code[20]; JobTaskNo: Code[20]; LineNo: BigInteger; LineType: Enum "Job Planning Line Line Type"; No: Code[20]; Quantity: Decimal; UnitPrice: Decimal)
     var
         JobPlanningLine: Record "Job Planning Line";
     begin

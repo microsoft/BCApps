@@ -124,7 +124,7 @@ table 7312 "Warehouse Entry"
             Caption = 'Source Line No.';
             ToolTip = 'Specifies the line number of the source document that the entry originates from.';
         }
-        field(24; "Source Subline No."; Integer)
+        field(24; "Source Subline No."; BigInteger)
         {
             Caption = 'Source Subline No.';
             ToolTip = 'Specifies the source subline number of the document from which the entry originates.';

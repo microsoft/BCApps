@@ -3085,7 +3085,7 @@ table 81 "Gen. Journal Line"
         /// <summary>
         /// Project planning line number linking journal consumption to specific project planning lines.
         /// </summary>
-        field(1020; "Job Planning Line No."; Integer)
+        field(1020; "Job Planning Line No."; BigInteger)
         {
             AccessByPermission = TableData Job = R;
             BlankZero = true;

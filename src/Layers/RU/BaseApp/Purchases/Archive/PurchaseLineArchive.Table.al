@@ -745,7 +745,7 @@ table 5110 "Purchase Line Archive"
         {
             Caption = 'Project Currency Code';
         }
-        field(1019; "Job Planning Line No."; Integer)
+        field(1019; "Job Planning Line No."; BigInteger)
         {
             AccessByPermission = TableData Job = R;
             BlankZero = true;

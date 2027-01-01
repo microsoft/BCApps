@@ -54,13 +54,13 @@ codeunit 1001 "Job Post-Line"
 
     procedure InsertPlLineFromLedgEntry(var JobLedgEntry: Record "Job Ledger Entry")
     var
-        FirstLineNo: Integer;
-        SplitLineNo: Integer;
+        FirstLineNo: BigInteger;
+        SplitLineNo: BigInteger;
     begin
         InsertPlanningLinesFromLedgerEntry(JobLedgEntry, FirstLineNo, SplitLineNo);
     end;
 
-    internal procedure InsertPlanningLinesFromLedgerEntry(var JobLedgEntry: Record "Job Ledger Entry"; var FirstLineNo: Integer; var SplitLineNo: Integer): Boolean
+    internal procedure InsertPlanningLinesFromLedgerEntry(var JobLedgEntry: Record "Job Ledger Entry"; var FirstLineNo: BigInteger; var SplitLineNo: BigInteger): Boolean
     var
         JobPlanningLine: Record "Job Planning Line";
         LineNoIncrement: Integer;
@@ -82,9 +82,6 @@ codeunit 1001 "Job Post-Line"
             OnAfterSetJobPlanningLineNoIncrement(JobLedgEntry, JobPlanningLine."Line No.", LineNoIncrement);
             if (LineNoIncrement < 1) or (LineNoIncrement > 10000) then
                 Error(PlanningLineIncrementErr);
-            // AutoSplitKey can leave only negative lines. Zero means no split in Job Link Usage.
-            if JobPlanningLine."Line No." < 0 then
-                JobPlanningLine."Line No." := 0;
             JobPlanningLine."Line No." := GetNextPlanningLineNo(JobPlanningLine, LineNoIncrement);
             JobPlanningLine.Init();
             JobPlanningLine.Reset();
@@ -97,22 +94,56 @@ codeunit 1001 "Job Post-Line"
         exit(not IsHandled);
     end;
 
-    internal procedure GetNextPlanningLineNo(JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer): Integer
+    internal procedure GetNextPlanningLineNo(JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer): BigInteger
     begin
-        if JobPlanningLine."Line No." > 2147483647 - LineNoIncrement then
+        exit(GetNextPlanningLineNo(JobPlanningLine, JobPlanningLine."Line No.", LineNoIncrement));
+    end;
+
+    internal procedure GetNextPlanningLineNo(JobPlanningLine: Record "Job Planning Line"; LastLineNo: BigInteger; LineNoIncrement: Integer): BigInteger
+    begin
+        // AutoSplitKey can leave only negative lines. Appends must start above zero.
+        if LastLineNo < 0 then
+            LastLineNo := 0;
+        JobPlanningLine."Line No." := LastLineNo;
+        exit(GetPlanningLineNoAtOffset(JobPlanningLine, LineNoIncrement));
+    end;
+
+    internal procedure GetPlanningLineNoAtOffset(JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer): BigInteger
+    begin
+        if JobPlanningLine."Line No." > 9223372036854775807L - LineNoIncrement then
             Error(PlanningLineSpaceErr, JobPlanningLine."Job No.", JobPlanningLine."Job Task No.");
         exit(JobPlanningLine."Line No." + LineNoIncrement);
     end;
 
+    internal procedure GetSplitPlanningLineNo(JobPlanningLine: Record "Job Planning Line"; NextLineNo: BigInteger): BigInteger
+    var
+        LineNoSum: Decimal;
+        SplitLineNo: BigInteger;
+    begin
+        // The sum of two valid line numbers can exceed BigInteger.
+        LineNoSum := JobPlanningLine."Line No.";
+        LineNoSum += NextLineNo;
+        SplitLineNo := Round(LineNoSum / 2, 1, '<');
+        // Zero denotes an unlinked line. Try the nearest usable number on either side.
+        if SplitLineNo = 0 then
+            if NextLineNo > 1 then
+                SplitLineNo := 1
+            else
+                SplitLineNo := -1;
+        if (SplitLineNo <= JobPlanningLine."Line No.") or (SplitLineNo >= NextLineNo) then
+            Error(PlanningLineSpaceErr, JobPlanningLine."Job No.", JobPlanningLine."Job Task No.");
+        exit(SplitLineNo);
+    end;
+
     procedure PostPlanningLine(var JobPlanningLine: Record "Job Planning Line")
     var
-        FirstLineNo: Integer;
-        SplitLineNo: Integer;
+        FirstLineNo: BigInteger;
+        SplitLineNo: BigInteger;
     begin
         PostPlanningLine(JobPlanningLine, 10000, FirstLineNo, SplitLineNo);
     end;
 
-    local procedure PostPlanningLine(var JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer; var FirstLineNo: Integer; var SplitLineNo: Integer)
+    local procedure PostPlanningLine(var JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer; var FirstLineNo: BigInteger; var SplitLineNo: BigInteger)
     var
         Job: Record Job;
         SplitLines: Boolean;
@@ -126,7 +157,7 @@ codeunit 1001 "Job Post-Line"
             then begin
                 // Check both numbers before inserting the budget line.
                 SplitLines := true;
-                SplitLineNo := GetNextPlanningLineNo(JobPlanningLine, LineNoIncrement);
+                SplitLineNo := GetPlanningLineNoAtOffset(JobPlanningLine, LineNoIncrement);
                 JobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type"::Budget);
                 JobPlanningLine.Insert(true);
                 FirstLineNo := JobPlanningLine."Line No.";
@@ -727,7 +758,7 @@ codeunit 1001 "Job Post-Line"
     /// Subscribers can reduce the default of 10000 to a minimum of 1. Split lines use the same increment.
     /// </summary>
     [IntegrationEvent(false, false)]
-    local procedure OnAfterSetJobPlanningLineNoIncrement(JobLedgerEntry: Record "Job Ledger Entry"; LastLineNo: Integer; var LineNoIncrement: Integer)
+    local procedure OnAfterSetJobPlanningLineNoIncrement(JobLedgerEntry: Record "Job Ledger Entry"; LastLineNo: BigInteger; var LineNoIncrement: Integer)
     begin
     end;
 

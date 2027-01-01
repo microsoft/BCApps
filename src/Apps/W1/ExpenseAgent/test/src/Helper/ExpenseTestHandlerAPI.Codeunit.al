@@ -956,7 +956,7 @@ codeunit 148307 "Expense Test Handler API"
         exit('CleanupProjects completed');
     end;
 
-    local procedure GetNextPlanningLineNo(JobNo: Code[20]; JobTaskNo: Code[20]): Integer
+    local procedure GetNextPlanningLineNo(JobNo: Code[20]; JobTaskNo: Code[20]): BigInteger
     var
         JobPlanningLine: Record "Job Planning Line";
     begin

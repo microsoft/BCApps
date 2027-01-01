@@ -26,6 +26,7 @@ using Microsoft.Pricing.PriceList;
 using Microsoft.Projects.Project.Job;
 using Microsoft.Projects.Project.Journal;
 using Microsoft.Projects.Project.Ledger;
+using Microsoft.Projects.Project.Posting;
 using Microsoft.Projects.Project.Setup;
 using Microsoft.Projects.Resources.Ledger;
 using Microsoft.Projects.Resources.Pricing;
@@ -50,7 +51,7 @@ table 1003 "Job Planning Line"
 
     fields
     {
-        field(1; "Line No."; Integer)
+        field(1; "Line No."; BigInteger)
         {
             Caption = 'Line No.';
             ToolTip = 'Specifies the planning line''s entry number.';
@@ -584,7 +585,7 @@ table 1003 "Job Planning Line"
             TableRelation = Item;
             DataClassification = CustomerContent;
         }
-        field(904; "Attached to Line No."; Integer)
+        field(904; "Attached to Line No."; BigInteger)
         {
             Caption = 'Attached to Line No.';
             Editable = false;
@@ -3008,14 +3009,15 @@ table 1003 "Job Planning Line"
         Rec := ToJobPlanningLine;
     end;
 
-    protected procedure GetNextJobLineNo(FromJobPlanningLine: Record "Job Planning Line"): Integer
+    protected procedure GetNextJobLineNo(FromJobPlanningLine: Record "Job Planning Line"): BigInteger
     var
         JobPlanningLine: Record "Job Planning Line";
+        JobPostLine: Codeunit "Job Post-Line";
     begin
         JobPlanningLine.SetRange("Job No.", FromJobPlanningLine."Job No.");
         JobPlanningLine.SetRange("Job Task No.", FromJobPlanningLine."Job Task No.");
         if JobPlanningLine.FindLast() then;
-        exit(JobPlanningLine."Line No." + 10000);
+        exit(JobPostLine.GetNextPlanningLineNo(JobPlanningLine, 10000));
     end;
 
     procedure IsInventoriableItem(): Boolean
@@ -3375,8 +3377,9 @@ table 1003 "Job Planning Line"
     local procedure AddItem(var NewJobPlanningLine: Record "Job Planning Line"; ItemNo: Code[20])
     var
         TransferExtendedText: Codeunit "Transfer Extended Text";
+        JobPostLine: Codeunit "Job Post-Line";
     begin
-        NewJobPlanningLine."Line No." += 10000;
+        NewJobPlanningLine."Line No." := JobPostLine.GetNextPlanningLineNo(NewJobPlanningLine, 10000);
         NewJobPlanningLine.Validate(Type, NewJobPlanningLine.Type::Item);
         NewJobPlanningLine.Validate("No.", ItemNo);
         NewJobPlanningLine.Insert(true);

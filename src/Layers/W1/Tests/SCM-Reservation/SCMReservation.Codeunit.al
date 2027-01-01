@@ -2074,11 +2074,10 @@ codeunit 137049 "SCM Reservation"
     local procedure RoundingIssuesCreateJobPlanning(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; CreateReservationEntry: Boolean)
     var
         JobPlanningLine: Record "Job Planning Line";
-        RecRef: RecordRef;
+        LibraryJob: Codeunit "Library - Job";
     begin
         JobPlanningLine."Job No." := LibraryUtility.GenerateGUID();
-        RecRef.GetTable(JobPlanningLine);
-        JobPlanningLine."Line No." := LibraryUtility.GetNewLineNo(RecRef, JobPlanningLine.FieldNo("Line No."));
+        JobPlanningLine."Line No." := LibraryJob.GetNextLineNo(JobPlanningLine);
         JobPlanningLine.Status := JobPlanningLine.Status::Order;
         JobPlanningLine.Type := JobPlanningLine.Type::Item;
         JobPlanningLine."No." := ItemUnitOfMeasureCAS."Item No.";

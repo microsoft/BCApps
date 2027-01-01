@@ -55,7 +55,7 @@ table 7343 "Posted Invt. Pick Line"
             BlankZero = true;
             Caption = 'Source Line No.';
         }
-        field(8; "Source Subline No."; Integer)
+        field(8; "Source Subline No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Source Subline No.';

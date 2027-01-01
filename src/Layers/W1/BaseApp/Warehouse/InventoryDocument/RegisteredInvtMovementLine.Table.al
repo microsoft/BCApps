@@ -57,7 +57,7 @@ table 7345 "Registered Invt. Movement Line"
             Caption = 'Source Line No.';
             ToolTip = 'Specifies the line number of the source document that the entry originates from.';
         }
-        field(8; "Source Subline No."; Integer)
+        field(8; "Source Subline No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Source Subline No.';

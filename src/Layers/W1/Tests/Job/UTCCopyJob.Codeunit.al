@@ -288,6 +288,68 @@ codeunit 136361 "UT C Copy Job"
 
     [Test]
     [Scope('OnPrem')]
+    procedure CopyPlanningLinesAcrossIntegerLimit()
+    var
+        SourceJob: Record Job;
+        SourceJobTask: Record "Job Task";
+        TargetJob: Record Job;
+        TargetJobTask: Record "Job Task";
+        JobPlanningLine: Record "Job Planning Line";
+        CopyJob: Codeunit "Copy Job";
+    begin
+        Initialize();
+        LibraryJob.CreateJob(SourceJob);
+        LibraryJob.CreateJobTask(SourceJob, SourceJobTask);
+        MockJobPlanningLineWithSpecificLineNo(SourceJobTask, -2147490000L);
+        InsertAttachedText(SourceJobTask, 2147510000L, -2147490000L);
+        InsertAttachedText(SourceJobTask, 2147520000L, 2147530000L);
+        MockJobPlanningLineWithSpecificLineNo(SourceJobTask, 2147530000L);
+        InitJobTask(TargetJob, SourceJob."Bill-to Customer No.", '');
+        MockJobTask(TargetJobTask, TargetJob."No.", SourceJobTask."Job Task No.");
+        MockJobPlanningLineWithSpecificLineNo(TargetJobTask, 2147480000);
+
+        CopyJob.SetCopyOptions(true, true, true, 0, 0, 0);
+        CopyJob.CopyJobPlanningLines(SourceJobTask, TargetJobTask);
+
+        JobPlanningLine.Get(TargetJobTask."Job No.", TargetJobTask."Job Task No.", 2147490000L);
+        JobPlanningLine.Get(TargetJobTask."Job No.", TargetJobTask."Job Task No.", 2147500000L);
+        JobPlanningLine.TestField("Attached to Line No.", 2147490000L);
+        JobPlanningLine.Get(TargetJobTask."Job No.", TargetJobTask."Job Task No.", 2147510000L);
+        JobPlanningLine.TestField("Attached to Line No.", 2147520000L);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CopyTextWithoutParentToNegativeOnlyTask()
+    var
+        SourceJob: Record Job;
+        SourceJobTask: Record "Job Task";
+        TargetJob: Record Job;
+        TargetJobTask: Record "Job Task";
+        JobPlanningLine: Record "Job Planning Line";
+        CopyJob: Codeunit "Copy Job";
+    begin
+        Initialize();
+        LibraryJob.CreateJob(SourceJob);
+        LibraryJob.CreateJobTask(SourceJob, SourceJobTask);
+        MockJobPlanningLineWithSpecificLineNo(SourceJobTask, -10000);
+        InsertAttachedText(SourceJobTask, -9990, -10000);
+        InitJobTask(TargetJob, SourceJob."Bill-to Customer No.", '');
+        MockJobTask(TargetJobTask, TargetJob."No.", SourceJobTask."Job Task No.");
+        MockJobPlanningLineWithSpecificLineNo(TargetJobTask, -10000);
+
+        CopyJob.SetCopyOptions(true, true, true, 0, 0, 0);
+        CopyJob.SetJobTaskDateRange(WorkDate() + 1, WorkDate() + 1);
+        CopyJob.CopyJobPlanningLines(SourceJobTask, TargetJobTask);
+
+        VerifyJobPlanningLineCount(TargetJob."No.", TargetJobTask."Job Task No.", 2);
+        JobPlanningLine.Get(TargetJobTask."Job No.", TargetJobTask."Job Task No.", 10000);
+        JobPlanningLine.TestField(Type, JobPlanningLine.Type::Text);
+        JobPlanningLine.TestField("Attached to Line No.", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure JobPlanningLineWithLineNoCloseToZeroTwice()
     var
         SourceJob: Record Job;
@@ -1274,7 +1336,20 @@ codeunit 136361 "UT C Copy Job"
         JobTask.Insert();
     end;
 
-    local procedure MockJobPlanningLineWithSpecificLineNo(JobTask: Record "Job Task"; LineNo: Integer)
+    local procedure InsertAttachedText(JobTask: Record "Job Task"; LineNo: BigInteger; ParentLineNo: BigInteger)
+    var
+        JobPlanningLine: Record "Job Planning Line";
+    begin
+        JobPlanningLine."Job No." := JobTask."Job No.";
+        JobPlanningLine."Job Task No." := JobTask."Job Task No.";
+        JobPlanningLine."Line No." := LineNo;
+        JobPlanningLine.Type := JobPlanningLine.Type::Text;
+        JobPlanningLine."Planning Date" := WorkDate() + 1;
+        JobPlanningLine."Attached to Line No." := ParentLineNo;
+        JobPlanningLine.Insert();
+    end;
+
+    local procedure MockJobPlanningLineWithSpecificLineNo(JobTask: Record "Job Task"; LineNo: BigInteger)
     var
         JobPlanningLine: Record "Job Planning Line";
     begin

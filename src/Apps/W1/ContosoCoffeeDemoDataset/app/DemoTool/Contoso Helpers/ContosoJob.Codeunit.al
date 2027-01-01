@@ -196,7 +196,7 @@ codeunit 5186 "Contoso Job"
             exit(10000);
     end;
 
-    local procedure GetNextJobPlanningLineNo(JobNo: Code[20]; JobTaskNo: Code[20]): Integer
+    local procedure GetNextJobPlanningLineNo(JobNo: Code[20]; JobTaskNo: Code[20]): BigInteger
     var
         JobPlanningLine: Record "Job Planning Line";
     begin

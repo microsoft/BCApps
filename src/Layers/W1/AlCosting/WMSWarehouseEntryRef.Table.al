@@ -78,7 +78,7 @@ table 103310 "WMS Warehouse Entry Ref"
         {
             Caption = 'Source Line No.';
         }
-        field(24; "Source Subline No."; Integer)
+        field(24; "Source Subline No."; BigInteger)
         {
             Caption = 'Source Subline No.';
         }

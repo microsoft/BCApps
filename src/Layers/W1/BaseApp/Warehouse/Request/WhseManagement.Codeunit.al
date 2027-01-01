@@ -154,7 +154,7 @@ codeunit 5775 "Whse. Management"
         end;
     end;
 
-    procedure GetOutboundDocLineQtyOtsdg(SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer; var QtyOutstanding: Decimal; var QtyBaseOutstanding: Decimal)
+    procedure GetOutboundDocLineQtyOtsdg(SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger; var QtyOutstanding: Decimal; var QtyBaseOutstanding: Decimal)
     var
         WhseShptLine: Record "Warehouse Shipment Line";
     begin
@@ -173,7 +173,7 @@ codeunit 5775 "Whse. Management"
               SourceLineNo, SourceSubLineNo, QtyOutstanding, QtyBaseOutstanding);
     end;
 
-    local procedure GetSrcDocLineQtyOutstanding(SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer; var QtyOutstanding: Decimal; var QtyBaseOutstanding: Decimal)
+    local procedure GetSrcDocLineQtyOutstanding(SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger; var QtyOutstanding: Decimal; var QtyBaseOutstanding: Decimal)
     begin
         QtyOutstanding := 0;
         QtyBaseOutstanding := 0;
@@ -255,7 +255,7 @@ codeunit 5775 "Whse. Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterGetSrcDocLineQtyOutstanding(SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer; var QtyOutstanding: Decimal; var QtyBaseOutstanding: Decimal)
+    local procedure OnAfterGetSrcDocLineQtyOutstanding(SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger; var QtyOutstanding: Decimal; var QtyBaseOutstanding: Decimal)
     begin
     end;
 

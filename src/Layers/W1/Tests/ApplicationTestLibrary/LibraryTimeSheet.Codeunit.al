@@ -81,7 +81,7 @@ codeunit 131904 "Library - Time Sheet"
 
     procedure CreateJobPlanningLine(var JobPlanningLine: Record "Job Planning Line"; JobNo: Code[20]; JobTaskNo: Code[20]; ResourceNo: Code[20]; PlanningDate: Date)
     var
-        LineNo: Integer;
+        LineNo: BigInteger;
     begin
         JobPlanningLine.SetRange("Job No.", JobNo);
         JobPlanningLine.SetRange("Job Task No.", JobTaskNo);

@@ -244,7 +244,7 @@ codeunit 7326 "Whse. Item Tracking FEFO"
         exit('');
     end;
 
-    procedure SetSource(SourceType2: Integer; SourceSubType2: Integer; SourceNo2: Code[20]; SourceLineNo2: Integer; SourceSubLineNo2: Integer)
+    procedure SetSource(SourceType2: Integer; SourceSubType2: Integer; SourceNo2: Code[20]; SourceLineNo2: Integer; SourceSubLineNo2: BigInteger)
     var
         CreatePick: Codeunit "Create Pick";
     begin
@@ -330,7 +330,7 @@ codeunit 7326 "Whse. Item Tracking FEFO"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeSetSource(SourceType2: Integer; SourceSubType2: Integer; SourceNo2: Code[20]; SourceLineNo2: Integer; SourceSubLineNo2: Integer)
+    local procedure OnBeforeSetSource(SourceType2: Integer; SourceSubType2: Integer; SourceNo2: Code[20]; SourceLineNo2: Integer; SourceSubLineNo2: BigInteger)
     begin
     end;
 
