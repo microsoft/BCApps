@@ -1233,7 +1233,7 @@ codeunit 99000774 "Calculate Routing Line"
 
         // Find start of runtime
         ProdOrderRoutingLine := FixedProdOrderRoutingLine;
-        CalcStartDate := false;
+        CalcStartDate := true;
         OnCalculateRoutingLineFixedOnBeforeCalcRoutingLineForward(ProdOrderRoutingLine, CalcStartDate);
         CalcRoutingLineForward(CalcStartDate);
 

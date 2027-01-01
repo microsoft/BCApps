@@ -2234,6 +2234,28 @@ codeunit 137082 "SCM Manufacturing - Routings"
         VerifyManualRoutingWindows(ProdOrderRoutingLine);
     end;
 
+    [Test]
+    procedure WorkCenterWithoutQueueRejectsDelayedPredecessor()
+    var
+        ProdOrderRoutingLine: array[4] of Record "Prod. Order Routing Line";
+        SchedulingWindowErr: Label 'The sum of setup, move and wait time exceeds the available time in the period.';
+    begin
+        // [SCENARIO 660431] A delayed predecessor cannot overlap a fixed manual operation without send-ahead quantity.
+        Initialize();
+
+        // [GIVEN] A serial routing without queue, wait, or move time, with 15-minute setup and run times and manual successors.
+        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, false, 0, 0, 0);
+        ProdOrderRoutingLine[1].TestField("Send-Ahead Quantity", 0);
+        ProdOrderRoutingLine[1].TestField("Ending Date-Time", ProdOrderRoutingLine[2]."Starting Date-Time");
+
+        // [WHEN] The automatic predecessor is delayed to start at the manual operation's fixed starting date-time.
+        asserterror ProdOrderRoutingLine[1].Validate("Starting Date-Time", ProdOrderRoutingLine[2]."Starting Date-Time");
+
+        // [THEN] Recalculation rejects the overlap because no run-time window remains after the predecessor and setup.
+        Assert.ExpectedError(SchedulingWindowErr);
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"SCM Manufacturing - Routings");
