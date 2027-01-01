@@ -171,6 +171,12 @@ codeunit 6108 "E-Document Processing"
 
     procedure ProcessEDocumentAsEmail(DocumentSendingProfile: Record "Document Sending Profile"; ReportUsage: Enum "Report Selection Usage"; RecordVariant: Variant;
                                         DocNo: Code[20]; DocName: Text[150]; ToCust: Code[20]; ShowDialog: Boolean)
+    begin
+        ProcessEDocumentAsEmail(DocumentSendingProfile, ReportUsage, RecordVariant, DocNo, DocName, ToCust, ShowDialog, true);
+    end;
+
+    internal procedure ProcessEDocumentAsEmail(DocumentSendingProfile: Record "Document Sending Profile"; ReportUsage: Enum "Report Selection Usage"; RecordVariant: Variant;
+                                        DocNo: Code[20]; DocName: Text[150]; ToCust: Code[20]; ShowDialog: Boolean; UseSelectedWorkflow: Boolean)
     var
         EDocument: Record "E-Document";
         EDocumentService: Record "E-Document Service";
@@ -186,23 +192,37 @@ codeunit 6108 "E-Document Processing"
         TypeHelper.CopyRecVariantToRecRef(RecordVariant, SourceReference);
 
         EDocument.SetRange("Document Record ID", SourceReference.RecordId());
-        if not EDocument.FindFirst() then
+        if not EDocument.FindLast() then
             exit;
 
-        GetEDocumentServicesFromWorkflow(EDocument, EDocumentService);
-
-        // Find exported blobs for all services and add them to email attachments
-        if EDocumentService.FindSet() then
-            repeat
-                Clear(TempBlob);
-                if EDocumentLog.GetDocumentBlobFromLog(EDocument, EDocumentService, TempBlob, Enum::"E-Document Service Status"::Exported) then begin
-                    TempBlobList.Add(TempBlob);
-                    ExtensionList.Add(EDocumentService.GetDefaultFileExtension());
-                end;
-            until EDocumentService.Next() = 0;
+        // Find exported blobs for the services of the flow and add them to email attachments
+        if GetEDocumentServicesForEmail(DocumentSendingProfile, EDocument, EDocumentService, UseSelectedWorkflow) then
+            if EDocumentService.FindSet() then
+                repeat
+                    Clear(TempBlob);
+                    if EDocumentLog.GetDocumentBlobFromLog(EDocument, EDocumentService, TempBlob, Enum::"E-Document Service Status"::Exported) then begin
+                        TempBlobList.Add(TempBlob);
+                        ExtensionList.Add(EDocumentService.GetDefaultFileExtension());
+                    end;
+                until EDocumentService.Next() = 0;
 
         EDocumentEmailing.SetAttachments(TempBlobList, ExtensionList);
         EDocumentEmailing.SendEDocumentEmail(DocumentSendingProfile, ReportUsage, RecordVariant, DocNo, DocName, ToCust, ShowDialog);
+    end;
+
+    local procedure GetEDocumentServicesForEmail(DocumentSendingProfile: Record "Document Sending Profile"; EDocument: Record "E-Document"; var EDocumentService: Record "E-Document Service"; UseSelectedWorkflow: Boolean): Boolean
+    var
+        Workflow: Record Workflow;
+        EDocumentWorkflowProcessing: Codeunit "E-Document WorkFlow Processing";
+    begin
+        // Flow selected in the Send Document to dialog takes precedence over the one stored on the e-document
+        if UseSelectedWorkflow and
+              (DocumentSendingProfile."Electronic Document" = DocumentSendingProfile."Electronic Document"::"Extended E-Document Service Flow") and
+              Workflow.Get(DocumentSendingProfile."Electronic Service Flow")
+          then
+            exit(EDocumentWorkflowProcessing.DoesFlowHasEDocService(EDocumentService, Workflow.Code));
+
+        exit(GetEDocumentServicesFromWorkflow(EDocument, EDocumentService));
     end;
 
     local procedure GetEDocumentServicesFromWorkflow(EDocument: Record "E-Document"; var EDocumentService: Record "E-Document Service"): Boolean
@@ -220,7 +240,12 @@ codeunit 6108 "E-Document Processing"
 
         WorkflowStepInstance.SetRange("Workflow Code", EDocument."Workflow Code");
         WorkflowStepInstance.SetRange(ID, EDocument."Workflow Step Instance ID");
-        if WorkflowStepInstance.FindFirst() then;
+        if not WorkflowStepInstance.FindFirst() then begin
+            // Step instances are archived once the workflow completes
+            if not Workflow.Get(EDocument."Workflow Code") then
+                exit(false);
+            exit(EDocumentWorkflowProcessing.GetServicesFromEntryPointResponseInWorkflow(Workflow, EDocumentService));
+        end;
         exit(EDocumentWorkflowProcessing.GetEDocumentServiceFromPreviousSendOrExportResponse(WorkflowStepInstance, EDocumentService));
     end;
 
