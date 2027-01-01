@@ -312,6 +312,10 @@ codeunit 149900 "Subc. Whse Receipt Last Op."
         // [THEN] Verify Ledger Entries: Capacity ledger entries created for last operation
         VerifyCapacityLedgerEntriesExist(ProductionOrder."No.", WorkCenter[2]."No.", Quantity);
 
+        // [THEN] The output is recorded once in the warehouse: the receipt wrote the receive bin and the output posting wrote nothing
+        VerifyWarehouseEntryQuantity(Item."No.", Location.Code, ReceiveBin.Code, Quantity);
+        VerifyWarehouseEntryQuantity(Item."No.", Location.Code, '', Quantity);
+
         // [WHEN] Create Put-away from Posted Warehouse Receipt
         SubcWarehouseLibrary.CreatePutAwayFromPostedWhseReceipt(PostedWhseReceiptHeader, WarehouseActivityHeader);
 
@@ -345,6 +349,10 @@ codeunit 149900 "Subc. Whse Receipt Last Op."
 
         // [THEN] Verify Bin Contents are correctly updated after put-away registration
         SubcWarehouseLibrary.VerifyBinContents(Location.Code, PutAwayBin.Code, Item."No.", Quantity);
+
+        // [THEN] The put-away moved the quantity out of the receive bin without adding warehouse quantity
+        VerifyWarehouseEntryQuantity(Item."No.", Location.Code, ReceiveBin.Code, 0);
+        VerifyWarehouseEntryQuantity(Item."No.", Location.Code, '', Quantity);
 
         // [THEN] Verify complete flow succeeded - Item Ledger Entry exists with correct quantity
         SubcWarehouseLibrary.VerifyItemLedgerEntry(Item."No.", Quantity, Location.Code);
@@ -506,6 +514,19 @@ codeunit 149900 "Subc. Whse Receipt Last Op."
         Assert.RecordCount(ItemLedgerEntry, 1);
         ItemLedgerEntry.FindFirst();
         Assert.AreEqual(ExpectedQuantity, ItemLedgerEntry.Quantity, 'Item Ledger Entry Quantity mismatch');
+    end;
+
+    local procedure VerifyWarehouseEntryQuantity(ItemNo: Code[20]; LocationCode: Code[10]; BinCode: Code[20]; ExpectedQuantity: Decimal)
+    var
+        WarehouseEntry: Record "Warehouse Entry";
+    begin
+        // A blank bin code verifies the total warehouse quantity of the item at the location
+        WarehouseEntry.SetRange("Item No.", ItemNo);
+        WarehouseEntry.SetRange("Location Code", LocationCode);
+        if BinCode <> '' then
+            WarehouseEntry.SetRange("Bin Code", BinCode);
+        WarehouseEntry.CalcSums("Qty. (Base)");
+        Assert.AreEqual(ExpectedQuantity, WarehouseEntry."Qty. (Base)", 'Warehouse Entry Quantity mismatch');
     end;
 
     local procedure VerifyCapacityLedgerEntriesExist(ProdOrderNo: Code[20]; WorkCenterNo: Code[20]; ExpectedOutputQuantity: Decimal)
