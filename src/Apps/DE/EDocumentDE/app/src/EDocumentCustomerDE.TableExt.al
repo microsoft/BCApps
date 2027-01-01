@@ -12,16 +12,32 @@ tableextension 13914 "E-Document Customer DE" extends Customer
 #pragma warning disable AS0125
         field(13914; "E-Invoice Routing No."; Text[50])
         {
-            Caption = 'E-Invoice Routing No.';
+            Caption = 'Buyer Reference / Leitweg-ID';
             DataClassification = CustomerContent;
 
             trigger OnValidate()
-            var
-                EDocDEHelper: Codeunit "E-Document DE Helper";
             begin
-                EDocDEHelper.ValidateRoutingNo(Rec."E-Invoice Routing No.");
+                ValidateLeitwegIDFormat();
             end;
         }
 #pragma warning restore AS0125
+        field(13915; "Validate Leitweg-ID"; Boolean)
+        {
+            Caption = 'Validate Leitweg-ID';
+            DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            begin
+                ValidateLeitwegIDFormat();
+            end;
+        }
     }
+
+    local procedure ValidateLeitwegIDFormat()
+    var
+        EDocDEHelper: Codeunit "E-Document DE Helper";
+    begin
+        if Rec."Validate Leitweg-ID" then
+            EDocDEHelper.ValidateRoutingNo(Rec."E-Invoice Routing No.");
+    end;
 }

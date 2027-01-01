@@ -5862,6 +5862,33 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
+    procedure CheckSalesInvoiceInXRechnungFormatBuyerReferenceIsNoBuyerElectronicAddress()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO] A customer buyer reference that is no Leitweg-ID is not used as buyer electronic address (BT-49).
+        Initialize();
+
+        // [GIVEN] Customer without e-mail and GLN, with a buyer reference that is no Leitweg-ID
+        Customer.Get(CreateCustomerWithBuyerAddresses(false, false));
+        Customer.Validate("E-Invoice Routing No.", 'KST-4711');
+        Customer.Modify(true);
+
+        // [GIVEN] Sales invoice for the customer, the Sell-to E-Mail is blank
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, Customer."No.");
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesHeader."Sell-to E-Mail" := '';
+        SalesHeader.Modify(false);
+
+        // [WHEN] Check the document
+        asserterror CheckSalesHeader(SalesHeader);
+
+        // [THEN] The error names the buyer electronic address (BT-49)
+        Assert.ExpectedError('BT-49');
+    end;
+
+    [Test]
     procedure CheckSalesInvoiceInXRechnungFormatBuyerReferenceAlwaysMandatory()
     var
         SalesHeader: Record "Sales Header";

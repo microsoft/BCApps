@@ -16,9 +16,14 @@ pageextension 13914 "E-Document Customer Card DE" extends "Customer Card"
             {
                 ShowMandatory = true;
                 ApplicationArea = Basic, Suite;
-                ToolTip = 'Specifies E-Invoice routing number for e-document. The field is used as buyer reference.';
+                ToolTip = 'Specifies the buyer reference (BT-10) for e-documents, for example a cost center or the supplier number at the customer. For public sector customers, this is the Leitweg-ID.';
             }
 #pragma warning restore AS0125
+            field("Validate Leitweg-ID"; Rec."Validate Leitweg-ID")
+            {
+                ApplicationArea = Basic, Suite;
+                ToolTip = 'Specifies whether the buyer reference must be a valid Leitweg-ID. Turn this on for public sector customers. A customer''s VAT registration number is only optional when the buyer reference is a valid Leitweg-ID.';
+            }
         }
     }
 }

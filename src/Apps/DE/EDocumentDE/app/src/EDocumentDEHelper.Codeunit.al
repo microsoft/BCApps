@@ -43,9 +43,10 @@ codeunit 11038 "E-Document DE Helper"
     /// Determines whether the source document has a routing number (Leitweg-ID) available.
     /// First checks the document's Buyer Reference field for a valid routing number,
     /// then falls back to the bill-to customer's E-Invoice Routing No.
+    /// Both values can hold any buyer reference, so only a structurally valid routing number counts.
     /// </summary>
     /// <param name="SourceDocumentHeader">A RecordRef pointing to a supported document header (Sales Header, Sales Invoice Header, Sales Cr.Memo Header, Service Header, Service Invoice Header, or Service Cr.Memo Header).</param>
-    /// <returns>True if a routing number is found on the document or on the bill-to customer; otherwise, false.</returns>
+    /// <returns>True if a valid routing number is found on the document or on the bill-to customer; otherwise, false.</returns>
     procedure HasRoutingNo(SourceDocumentHeader: RecordRef): Boolean
     begin
         exit(GetBuyerRoutingNo(SourceDocumentHeader) <> '');
@@ -54,10 +55,10 @@ codeunit 11038 "E-Document DE Helper"
     /// <summary>
     /// Gets the routing number (Leitweg-ID) of the buyer.
     /// Uses the document's Buyer Reference when it is a structurally valid routing number,
-    /// otherwise the bill-to customer's E-Invoice Routing No.
+    /// otherwise the bill-to customer's E-Invoice Routing No. when that is a structurally valid routing number.
     /// </summary>
     /// <param name="SourceDocumentHeader">A RecordRef pointing to a supported document header.</param>
-    /// <returns>The routing number, or empty text if neither the document nor the bill-to customer has one.</returns>
+    /// <returns>The routing number, or empty text if neither the document nor the bill-to customer has a valid one.</returns>
     internal procedure GetBuyerRoutingNo(SourceDocumentHeader: RecordRef): Text
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -78,7 +79,9 @@ codeunit 11038 "E-Document DE Helper"
         CustomerNoFieldRef := SourceDocumentHeader.Field(SalesInvoiceHeader.FieldNo("Bill-to Customer No."));
         Customer.SetLoadFields("E-Invoice Routing No.");
         if Customer.Get(Format(CustomerNoFieldRef.Value)) then
-            exit(Customer."E-Invoice Routing No.");
+            if Customer."E-Invoice Routing No." <> '' then
+                if IsValidRoutingNo(Customer."E-Invoice Routing No.") then
+                    exit(Customer."E-Invoice Routing No.");
 
         exit('');
     end;
