@@ -1,0 +1,52 @@
+{
+  "name": "Security Group by User",
+  "tooltip": "Get an overview of how users are assigned to your security groups. This view shows security group as rows and users as columns.",
+  "targetObjectId": 9887,
+  "targetObjectType": "page",
+  "columnState": [
+    {
+      "colId": "User Name",
+      "width": 200,
+      "hide": false,
+      "pinned": null,
+      "sort": null,
+      "sortIndex": null,
+      "aggFunc": null,
+      "rowGroup": false,
+      "rowGroupIndex": null,
+      "pivot": true,
+      "pivotIndex": 0,
+      "flex": null
+    },
+    {
+      "colId": "Security Group Code",
+      "width": 200,
+      "hide": false,
+      "pinned": null,
+      "sort": null,
+      "sortIndex": null,
+      "aggFunc": null,
+      "rowGroup": true,
+      "rowGroupIndex": 0,
+      "pivot": false,
+      "pivotIndex": null,
+      "flex": null
+    },
+    {
+      "colId": "IsSecurityGroupMember",
+      "width": 200,
+      "hide": false,
+      "pinned": null,
+      "sort": null,
+      "sortIndex": null,
+      "aggFunc": "sum",
+      "rowGroup": false,
+      "rowGroupIndex": null,
+      "pivot": false,
+      "pivotIndex": null,
+      "flex": null
+    }
+  ],
+  "pivotMode": true,
+  "filters": {}
+}
