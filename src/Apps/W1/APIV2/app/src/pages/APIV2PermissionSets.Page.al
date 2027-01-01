@@ -55,6 +55,16 @@ page 20770 "APIV2 - Permission Sets"
                 {
                     Caption = 'Scope';
                 }
+                field(aboutTitle; PermissionSetAboutTitle)
+                {
+                    Caption = 'About Title';
+                    Editable = false;
+                }
+                field(aboutText; PermissionSetAboutText)
+                {
+                    Caption = 'About Text';
+                    Editable = false;
+                }
                 part(accessControl; "APIV2 - Access Control")
                 {
                     Caption = 'Access Control';
@@ -66,4 +76,14 @@ page 20770 "APIV2 - Permission Sets"
             }
         }
     }
+
+    trigger OnAfterGetRecord()
+    begin
+        PermissionSetAbout.Read(Rec.Scope, Rec."App ID", Rec."Role ID", PermissionSetAboutTitle, PermissionSetAboutText);
+    end;
+
+    var
+        PermissionSetAbout: Codeunit "Permission Set About";
+        PermissionSetAboutTitle: Text;
+        PermissionSetAboutText: Text;
 }

@@ -49,6 +49,25 @@ page 9851 "Permission Set List"
 
     actions
     {
+        area(processing)
+        {
+            action(AboutPermissionSet)
+            {
+                ApplicationArea = All;
+                Caption = 'About this permission set';
+                Enabled = Rec."Role ID" <> '';
+                Image = Info;
+                Scope = Repeater;
+                ToolTip = 'View additional information provided by the publisher of this permission set.';
+
+                trigger OnAction()
+                var
+                    PermissionSetAbout: Codeunit "Permission Set About";
+                begin
+                    PermissionSetAbout.Show(Rec.Scope, Rec."App ID", Rec."Role ID");
+                end;
+            }
+        }
     }
 
     trigger OnOpenPage()

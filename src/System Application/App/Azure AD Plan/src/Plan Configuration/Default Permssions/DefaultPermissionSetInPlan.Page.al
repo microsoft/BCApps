@@ -5,6 +5,8 @@
 
 namespace System.Azure.Identity;
 
+using System.Security.AccessControl;
+
 /// <summary>
 /// List part that holds the default permission sets assigned to a plan.
 /// </summary>
@@ -63,6 +65,29 @@ page 9827 "Default Permission Set In Plan"
                     Editable = false;
                     ToolTip = 'Specifies the scope of the permission set.';
                 }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(AboutPermissionSet)
+            {
+                ApplicationArea = All;
+                Caption = 'About this permission set';
+                Image = Info;
+                Scope = Repeater;
+                Enabled = Rec."Role ID" <> '';
+                ToolTip = 'View additional information provided for the selected permission set.';
+
+                trigger OnAction()
+                var
+                    PermissionSetAbout: Codeunit "Permission Set About";
+                begin
+                    PermissionSetAbout.Show(Rec.Scope, Rec."App ID", Rec."Role ID");
+                end;
             }
         }
     }
