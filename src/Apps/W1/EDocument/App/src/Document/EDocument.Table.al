@@ -538,7 +538,11 @@ table 6121 "E-Document"
         exit(EDocumentLog.FindLast());
     end;
 
-    internal procedure OpenEDocument(EDocumentRecordId: RecordId)
+    /// <summary>
+    /// Shows e-document(s) linked to the given source document.
+    /// </summary>
+    /// <param name="EDocumentRecordId">Specifies Record ID of the source document.</param>
+    procedure OpenEDocument(EDocumentRecordId: RecordId)
     var
         EDocument: Record "E-Document";
         EDocumentPage: Page "E-Document";
