@@ -5,6 +5,7 @@
 namespace Microsoft.CRM.Interaction;
 
 using Microsoft.CRM.Contact;
+using Microsoft.CRM.Opportunity;
 using Microsoft.CRM.Team;
 
 table 5106 "Interaction Merge Data"
@@ -30,6 +31,17 @@ table 5106 "Interaction Merge Data"
         field(4; "Log Entry Number"; BigInteger)
         {
             TableRelation = "Interaction Log Entry"."Entry No.";
+        }
+
+        field(5; "Opportunity No."; Code[20])
+        {
+            Caption = 'Opportunity No.';
+            TableRelation = Opportunity."No.";
+        }
+
+        field(6; "Interaction Date"; Date)
+        {
+            Caption = 'Interaction Date';
         }
     }
 

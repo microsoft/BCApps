@@ -5,6 +5,7 @@
 namespace Microsoft.CRM.Interaction;
 
 using Microsoft.CRM.Contact;
+using Microsoft.CRM.Opportunity;
 using Microsoft.CRM.Team;
 using Microsoft.Foundation.Company;
 using System.Integration.Word;
@@ -332,10 +333,12 @@ page 5075 "Interaction Templates"
                     WordTemplateInteractions: Codeunit "Word Template Interactions";
                     WordTemplatesCreationWizard: Page "Word Template Creation Wizard";
                     IncludeFields: List of [Text[30]];
+                    InteractionMergeDataIncludeFields: List of [Text[30]];
                 begin
                     WordTemplatesCreationWizard.SetTableNo(Database::"Interaction Merge Data");
                     WordTemplatesCreationWizard.SetRelatedTable(Database::"Contact", InteractionMergeData.FieldNo("Contact No."), 'CONTA');
                     WordTemplatesCreationWizard.SetRelatedTable(Database::"Salesperson/Purchaser", InteractionMergeData.FieldNo("Salesperson Code"), 'SALES');
+                    WordTemplatesCreationWizard.SetRelatedTable(Database::Opportunity, InteractionMergeData.FieldNo("Opportunity No."), 'OPPOR');
                     if CompanyInformation.FindFirst() then
                         WordTemplatesCreationWizard.SetUnrelatedTable(Database::"Company Information", CompanyInformation.SystemId, 'COMPA');
 
@@ -343,6 +346,10 @@ page 5075 "Interaction Templates"
                     IncludeFields.Add(CopyStr(CompanyInformation.FieldName(IBAN), 1, 30));
                     IncludeFields.Add(CopyStr(CompanyInformation.FieldName("SWIFT Code"), 1, 30));
                     WordTemplatesCreationWizard.SetFieldsToBeIncluded(Database::"Company Information", IncludeFields);
+
+                    InteractionMergeDataIncludeFields.Add(CopyStr(InteractionMergeData.FieldName("Opportunity No."), 1, 30));
+                    InteractionMergeDataIncludeFields.Add(CopyStr(InteractionMergeData.FieldName("Interaction Date"), 1, 30));
+                    WordTemplatesCreationWizard.SetFieldsToBeIncluded(Database::"Interaction Merge Data", InteractionMergeDataIncludeFields);
 
                     WordTemplateInteractions.OnBeforeCreateInteractionWordTemplate(WordTemplatesCreationWizard);
                     WordTemplatesCreationWizard.RunModal();

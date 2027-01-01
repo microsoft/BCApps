@@ -1449,6 +1449,9 @@ table 5077 "Segment Line"
         TempInteractionMergeData.Id := CreateGuid();
         TempInteractionMergeData."Contact No." := Rec."Contact No.";
         TempInteractionMergeData."Salesperson Code" := Rec."Salesperson Code";
+        // The interaction log entry does not exist yet, so its opportunity and date must be merged directly from the segment line.
+        TempInteractionMergeData."Opportunity No." := Rec."Opportunity No.";
+        TempInteractionMergeData."Interaction Date" := Rec.Date;
         OnCreateInteractionMergeDataOnBeforeTempInteractionMergeDataInsert(TempInteractionMergeData, Rec);
         TempInteractionMergeData.Insert();
     end;

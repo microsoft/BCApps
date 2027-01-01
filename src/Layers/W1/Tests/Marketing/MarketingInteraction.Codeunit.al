@@ -10,6 +10,7 @@ codeunit 136208 "Marketing Interaction"
     end;
 
     var
+        TempCapturedInteractionMergeData: Record "Interaction Merge Data" temporary;
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryMarketing: Codeunit "Library - Marketing";
@@ -2984,6 +2985,92 @@ codeunit 136208 "Marketing Interaction"
         VerifyInterLogEntryCommentCount(InteractionLogEntry."Entry No.");
     end;
 
+    [Test]
+    procedure WordTemplateMergeBeforeLoggingUsesOpportunityAndDateFromSegmentLine()
+    var
+        Contact: Record Contact;
+        InteractionTemplate: Record "Interaction Template";
+        Opportunity: Record Opportunity;
+        TempInteractionMergeData: Record "Interaction Merge Data" temporary;
+        TempSegmentLine: Record "Segment Line" temporary;
+        MarketingInteraction: Codeunit "Marketing Interaction";
+        InteractionDate: Date;
+    begin
+        // [SCENARIO 636298] Opportunity and interaction date are available when the Word template is merged before the interaction is logged
+        Initialize();
+
+        // [GIVEN] Interaction template with a Word template and wizard action Merge
+        CreateInteractionTemplateWithCorrespondenceTypeAndWizardAction(
+            InteractionTemplate, InteractionTemplate."Correspondence Type (Default)"::"Hard Copy",
+            WizardAction::Merge, CreateWordTemplateWithRelatedTables());
+
+        // [GIVEN] Interaction for opportunity "O" on date "D"
+        LibraryMarketing.CreateCompanyContact(Contact);
+        LibraryMarketing.CreateOpportunity(Opportunity, Contact."No.");
+        InteractionDate := LibraryRandom.RandDateFrom(WorkDate(), 10);
+        TempSegmentLine."Contact No." := Contact."No.";
+        TempSegmentLine."Interaction Template Code" := InteractionTemplate.Code;
+        TempSegmentLine."Opportunity No." := Opportunity."No.";
+        TempSegmentLine.Date := InteractionDate;
+
+        // [WHEN] The Word template is merged from the interaction wizard
+        BindSubscription(MarketingInteraction);
+        TempSegmentLine.HandleTrigger();
+        UnbindSubscription(MarketingInteraction);
+
+        // [THEN] Merge data has opportunity "O" and date "D", although there is no log entry
+        MarketingInteraction.GetCapturedInteractionMergeData(TempInteractionMergeData);
+        Assert.RecordCount(TempInteractionMergeData, 1);
+        TempInteractionMergeData.FindFirst();
+        TempInteractionMergeData.TestField("Log Entry Number", 0);
+        TempInteractionMergeData.TestField("Opportunity No.", Opportunity."No.");
+        TempInteractionMergeData.TestField("Interaction Date", InteractionDate);
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalReportHandler,MessageHandler')]
+    procedure WordTemplateMergeAfterLoggingUsesOpportunityAndDateFromLogEntry()
+    var
+        Opportunity: Record Opportunity;
+        SegmentHeader: Record "Segment Header";
+        SegmentLine: Record "Segment Line";
+        TempInteractionMergeData: Record "Interaction Merge Data" temporary;
+        MarketingInteraction: Codeunit "Marketing Interaction";
+        Segment: TestPage Segment;
+        InteractionDate: Date;
+    begin
+        // [SCENARIO 636298] Opportunity and interaction date are available when the Word template is merged after the interaction is logged
+        Initialize();
+        LibraryEmail.SetUpEmailAccount();
+
+        // [GIVEN] Segment with a Word template and a line for opportunity "O" on date "D"
+        PrepareSegmentForEmail(SegmentHeader, WizardAction::Merge);
+        SegmentLine.SetRange("Segment No.", SegmentHeader."No.");
+        SegmentLine.FindFirst();
+        LibraryMarketing.CreateOpportunity(Opportunity, SegmentLine."Contact No.");
+        InteractionDate := LibraryRandom.RandDateFrom(WorkDate(), 10);
+        SegmentLine."Opportunity No." := Opportunity."No.";
+        SegmentLine.Date := InteractionDate;
+        SegmentLine.Modify();
+        Commit(); // Commit as LogSegment is run as modal
+
+        // [WHEN] Log segment
+        Segment.OpenView();
+        Segment.GotoRecord(SegmentHeader);
+        BindSubscription(MarketingInteraction);
+        Segment.LogSegment.Invoke();
+        UnbindSubscription(MarketingInteraction);
+
+        // [THEN] Merge data has opportunity "O" and date "D" of the log entry
+        MarketingInteraction.GetCapturedInteractionMergeData(TempInteractionMergeData);
+        Assert.RecordCount(TempInteractionMergeData, 1);
+        TempInteractionMergeData.FindFirst();
+        TempInteractionMergeData.TestField("Log Entry Number");
+        TempInteractionMergeData.TestField("Opportunity No.", Opportunity."No.");
+        TempInteractionMergeData.TestField("Interaction Date", InteractionDate);
+        ClearVariables(SegmentHeader);
+    end;
+
     local procedure Initialize()
     var
         LibrarySales: Codeunit "Library - Sales";
@@ -4239,6 +4326,25 @@ codeunit 136208 "Marketing Interaction"
         NameValueBuffer.Value := FromFileName;
         NameValueBuffer.Insert(true);
         IsHandled := true;
+    end;
+
+    internal procedure GetCapturedInteractionMergeData(var TempInteractionMergeData: Record "Interaction Merge Data" temporary)
+    begin
+        TempInteractionMergeData.Copy(TempCapturedInteractionMergeData, true);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Segment Line", 'OnCreateInteractionMergeDataOnBeforeTempInteractionMergeDataInsert', '', false, false)]
+    local procedure CaptureMergeDataBeforeLogging(var TempInteractionMergeData: Record "Interaction Merge Data" temporary)
+    begin
+        TempCapturedInteractionMergeData := TempInteractionMergeData;
+        TempCapturedInteractionMergeData.Insert();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Word Template Interactions", 'OnExecuteMergeOnBeforeInteractionMergeDataInsert', '', false, false)]
+    local procedure CaptureMergeDataAfterLogging(var InteractionMergeData: Record "Interaction Merge Data")
+    begin
+        TempCapturedInteractionMergeData := InteractionMergeData;
+        TempCapturedInteractionMergeData.Insert();
     end;
 
     [SendNotificationHandler]
