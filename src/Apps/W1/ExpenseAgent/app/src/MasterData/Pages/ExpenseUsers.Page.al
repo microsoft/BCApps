@@ -70,6 +70,24 @@ page 6951 "Expense Users"
     {
         area(Processing)
         {
+            action(AddMyself)
+            {
+                Caption = 'Add myself';
+                ApplicationArea = All;
+                Image = User;
+                Enabled = IsAddMyselfEnabled;
+                ToolTip = 'Adds you as an expense user with the name and email of your Business Central user. When Create Employees for Expense Users is turned on in the Expense Agent Setup, you are also linked to the employee with the same email, or an employee is created. The action is not available when you are already an expense user.';
+
+                trigger OnAction()
+                var
+                    ExpenseUser: Record "Expense User";
+                begin
+                    ExpenseUser.AddCurrentUser(ExpenseUser);
+                    Message(AddedMyselfMsg, ExpenseUser."No.");
+                    CurrPage.SetRecord(ExpenseUser);
+                    CurrPage.Update(false);
+                end;
+            }
             action(AddExistingEmployees)
             {
                 Caption = 'Add all employees';
@@ -164,6 +182,9 @@ page 6951 "Expense Users"
             {
                 Caption = 'Process';
 
+                actionref(AddMyself_Promoted; AddMyself)
+                {
+                }
                 actionref(AddExistingEmployees_Promo; AddExistingEmployees)
                 {
                 }
@@ -194,7 +215,9 @@ page 6951 "Expense Users"
     }
     var
         IsCreateEmployeeVisible: Boolean;
+        IsAddMyselfEnabled: Boolean;
         NoUsersQst: Label 'There are no registered expense users. Do you want to automatically create them for all employees?';
+        AddedMyselfMsg: Label 'You have been added as expense user %1.', Comment = '%1 = Expense User No.';
 
     trigger OnDeleteRecord(): Boolean
     begin
@@ -231,5 +254,6 @@ page 6951 "Expense Users"
         ExpenseAgentSetup.GetRecordOnce();
 
         IsCreateEmployeeVisible := ExpenseAgentSetup."Create Emp. for Expense Users";
+        IsAddMyselfEnabled := Rec.FindExpenseUserNoForCurrentUser() = '';
     end;
 }
