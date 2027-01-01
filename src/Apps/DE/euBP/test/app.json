@@ -1,0 +1,57 @@
+{
+  "id": "3b6d0d51-0b53-4f0c-9c6e-2f7a5a1e8d42",
+  "name": "euBP Tests",
+  "publisher": "Microsoft",
+  "version": "30.0.0.0",
+  "brief": "Tests for the euBP extension.",
+  "description": "Tests for the euBP extension.",
+  "privacyStatement": "https://go.microsoft.com/fwlink/?LinkId=724009",
+  "EULA": "https://go.microsoft.com/fwlink/?linkid=2009120",
+  "help": "https://go.microsoft.com/fwlink/?LinkId=724011",
+  "url": "https://go.microsoft.com/fwlink/?LinkId=724011",
+  "logo": "ExtensionLogo.png",
+  "platform": "30.0.0.0",
+  "application": "30.0.0.0",
+  "dependencies": [
+    {
+      "id": "f40f58e5-56d6-46e1-9b85-a9c4cb2bfcf4",
+      "name": "euBP",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
+      "id": "a41b0c3e-bf1c-4c97-ad1b-b430a3933ada",
+      "name": "Audit File Export",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
+      "id": "5d86850b-0d76-4eca-bd7b-951ad998e997",
+      "name": "Tests-TestLibraries",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
+      "id": "9856ae4f-d1a7-46ef-89bb-6ef056398228",
+      "name": "System Application Test Library",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    }
+  ],
+  "idRanges": [
+    {
+      "from": 148510,
+      "to": 148519
+    }
+  ],
+  "contextSensitiveHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2141039",
+  "resourceExposurePolicy": {
+    "allowDebugging": false,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  },
+  "target": "Cloud",
+  "features": [
+    "TranslationFile"
+  ]
+}
