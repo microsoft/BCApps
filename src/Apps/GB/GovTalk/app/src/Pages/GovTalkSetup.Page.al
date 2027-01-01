@@ -99,6 +99,7 @@ page 10504 "Gov Talk Setup"
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
         CompanyInformation: Record "Company Information";
+        GovTalkSetupMgt: Codeunit "Gov Talk Setup";
         AuditLog: Codeunit "Audit Log";
     begin
         if CloseAction = ACTION::Cancel then
@@ -109,8 +110,12 @@ page 10504 "Gov Talk Setup"
             Message(NoCompanyVatNoSetupMsg);
 
         if PasswordModified then begin
-            Rec.SavePassword(ClearTextPassword);
-            Rec.Modify();
+            // Users who can't modify the setup can still save their own password, but nothing else.
+            if Rec.WritePermission() then begin
+                Rec.SavePassword(ClearTextPassword);
+                Rec.Modify();
+            end else
+                GovTalkSetupMgt.SavePassword(Rec, ClearTextPassword);
             if ClearTextPassword = '' then
                 Session.LogSecurityAudit(GovTalkServiceNameTxt, SecurityOperationResult::Success, SecurityAuditPasswordClearedTxt, AuditCategory::UserManagement)
             else begin
