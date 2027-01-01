@@ -17,6 +17,7 @@ codeunit 1812 "Data Migration Del G/L Account"
 
     trigger OnRun()
     begin
+        OnBeforeOnRun();
         RemoveAccountsFromAccountScheduleLine();
         RemoveAccountsFromCustomerPostingGroup();
         RemoveAccountsFromVendorPostingGroup();
@@ -220,6 +221,11 @@ codeunit 1812 "Data Migration Del G/L Account"
     begin
         VATPostingSetup.Reset();
         VATPostingSetup.ModifyAll("Sales VAT Account", '', "Purchase VAT Account", '', "Reverse Chrg. VAT Acc.", '');
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeOnRun()
+    begin
     end;
 }
 
