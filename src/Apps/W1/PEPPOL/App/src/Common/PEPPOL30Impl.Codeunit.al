@@ -272,15 +272,41 @@ codeunit 37201 "PEPPOL30 Impl."
                 begin
                     SalesInvoiceHeader.SetRange("No.", SalesHeader."No.");
                     if SalesInvoiceHeader.IsEmpty() then
-                        exit(false);
+                        exit(GenerateServicePDFAsTempBlob(SalesHeader, TempBlob));
                     ReportSelections.GetPdfReportForCust(TempBlob, "Report Selection Usage"::"S.Invoice", SalesInvoiceHeader, SalesHeader."Bill-to Customer No.");
                 end;
             SalesHeader."Document Type"::"Credit Memo":
                 begin
                     SalesCrMemoHeader.SetRange("No.", SalesHeader."No.");
                     if SalesCrMemoHeader.IsEmpty() then
-                        exit(false);
+                        exit(GenerateServicePDFAsTempBlob(SalesHeader, TempBlob));
                     ReportSelections.GetPdfReportForCust(TempBlob, "Report Selection Usage"::"S.Cr.Memo", SalesCrMemoHeader, SalesHeader."Bill-to Customer No.");
+                end;
+        end;
+
+        exit(TempBlob.HasValue());
+    end;
+
+    local procedure GenerateServicePDFAsTempBlob(SalesHeader: Record "Sales Header"; var TempBlob: Codeunit "Temp Blob"): Boolean
+    var
+        ReportSelections: Record "Report Selections";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+    begin
+        case SalesHeader."Document Type" of
+            SalesHeader."Document Type"::Invoice:
+                begin
+                    ServiceInvoiceHeader.SetRange("No.", SalesHeader."No.");
+                    if ServiceInvoiceHeader.IsEmpty() then
+                        exit(false);
+                    ReportSelections.GetPdfReportForCust(TempBlob, "Report Selection Usage"::"SM.Invoice", ServiceInvoiceHeader, SalesHeader."Bill-to Customer No.");
+                end;
+            SalesHeader."Document Type"::"Credit Memo":
+                begin
+                    ServiceCrMemoHeader.SetRange("No.", SalesHeader."No.");
+                    if ServiceCrMemoHeader.IsEmpty() then
+                        exit(false);
+                    ReportSelections.GetPdfReportForCust(TempBlob, "Report Selection Usage"::"SM.Credit Memo", ServiceCrMemoHeader, SalesHeader."Bill-to Customer No.");
                 end;
         end;
 
