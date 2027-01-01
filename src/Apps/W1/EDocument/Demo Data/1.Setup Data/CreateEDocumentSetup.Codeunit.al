@@ -64,6 +64,7 @@ codeunit 5374 "Create E-Document Setup"
         EDocServiceRec.Description := EDocService();
         EDocServiceRec."Document Format" := EDocServiceRec."Document Format"::"PEPPOL BIS 3.0";
         EDocServiceRec."Service Integration V2" := EDocServiceRec."Service Integration V2"::"No Integration";
+        EDocServiceRec."Import Process" := EDocServiceRec."Import Process"::"Version 1.0";
         if EDocServiceRec.Insert() then;
     end;
 
