@@ -28,7 +28,7 @@ codeunit 12181 "FatturaPA Service Validation"
         FatturaDocHelper.CheckMandatoryFields(HeaderRecRef, ErrorMessage);
         ValidateServiceHeaderFields(Rec);
 
-        if ErrorMessage.HasErrors(false) then
+        if ErrorMessage.ErrorMessageCount(ErrorMessage."Message Type"::Warning) > 0 then
             ErrorMessage.ShowErrorMessages(true);
     end;
 

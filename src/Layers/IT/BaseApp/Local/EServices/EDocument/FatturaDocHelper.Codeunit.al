@@ -97,6 +97,7 @@ codeunit 12184 "Fattura Doc. Helper"
         SelfConsumingInvoiceTxt: Label 'Invoice for self-consuming or free gift without VAT Compensation';
         FatturaDocTypeDiffQst: Label 'There are one or more different values of Fattura document type coming from the VAT posting setup of lines. As it''''s not possible to identify the value, %1 from the header will be used.\\Do you want to continue?', Comment = '%1 = the value of Fattura Document type from the header';
         InvalidCAPErr: Label 'The Post Code must contain exactly five numeric characters for FatturaPA.';
+        InvalidCompanyContactMsg: Label 'The %1 in Company Information must contain 5 to 12 Basic Latin characters after removing hyphens. The value will be omitted from the FatturaPA electronic invoice unless corrected.', Comment = '%1 = Company Information field caption';
 
     [Scope('OnPrem')]
     procedure CollectDocumentInformation(var TempFatturaHeader: Record "Fattura Header" temporary; var TempFatturaLine: Record "Fattura Line" temporary; HeaderRecRef: RecordRef)
@@ -426,6 +427,7 @@ codeunit 12184 "Fattura Doc. Helper"
           PaymentTerms.Get(Format(HeaderRecRef.Field(PaymentTermsCodeFieldNo).Value()));
 
         CheckCompanyInformationFields(ErrorMessage);
+        CheckCompanyContactFields(ErrorMessage);
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo("PA Code"), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo("Country/Region Code"), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo(Address), ErrorMessage."Message Type"::Error);
@@ -490,6 +492,35 @@ codeunit 12184 "Fattura Doc. Helper"
         ErrorMessage.LogIfEmpty(CompanyInformation, CompanyInformation.FieldNo("REA No."), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(
           CompanyInformation, CompanyInformation.FieldNo("Registry Office Province"), ErrorMessage."Message Type"::Error);
+    end;
+
+    local procedure CheckCompanyContactFields(var ErrorMessage: Record "Error Message")
+    begin
+        if (CompanyInformation."Phone No." <> '') and (GetFatturaPATelFaxValue(CompanyInformation."Phone No.") = '') then
+            ErrorMessage.LogMessage(
+                CompanyInformation, CompanyInformation.FieldNo("Phone No."), ErrorMessage."Message Type"::Warning,
+                StrSubstNo(InvalidCompanyContactMsg, CompanyInformation.FieldCaption("Phone No.")));
+
+        if (CompanyInformation."Fax No." <> '') and (GetFatturaPATelFaxValue(CompanyInformation."Fax No.") = '') then
+            ErrorMessage.LogMessage(
+                CompanyInformation, CompanyInformation.FieldNo("Fax No."), ErrorMessage."Message Type"::Warning,
+                StrSubstNo(InvalidCompanyContactMsg, CompanyInformation.FieldCaption("Fax No.")));
+    end;
+
+    internal procedure GetFatturaPATelFaxValue(Value: Text): Text
+    var
+        Index: Integer;
+    begin
+        Value := DelChr(Value, '=', '-');
+        if (StrLen(Value) < 5) or (StrLen(Value) > 12) then
+            exit('');
+
+        // TelFaxType permits only Basic Latin characters.
+        for Index := 1 to StrLen(Value) do
+            if Value[Index] > 127 then
+                exit('');
+
+        exit(Value);
     end;
 
     local procedure IsValidFatturaPACAP(PostCode: Code[20]): Boolean
