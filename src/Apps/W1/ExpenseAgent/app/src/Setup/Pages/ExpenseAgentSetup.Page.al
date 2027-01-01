@@ -354,6 +354,10 @@ page 6996 "Expense Agent Setup"
                         end;
                     end;
                 }
+                field("Allow Change Interim Approver"; Rec."Allow Change Interim Approver")
+                {
+                    Enabled = Rec."Allow Interim Approvers";
+                }
             }
 #if not CLEAN29
             group(Projects)
