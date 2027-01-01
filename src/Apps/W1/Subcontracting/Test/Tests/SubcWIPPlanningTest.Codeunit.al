@@ -136,6 +136,24 @@ codeunit 149931 "Subc. WIP Planning Test"
 
         // [GIVEN] Native report creation left an unshipped FULL original A12, with no finished output or production reservation.
         PrepareNativeVariantFullOriginal(ProductionLine, Purchase, PurchaseLine, ReplacementVariant);
+        Assert.AreNotEqual('', ProductionLine."Variant Code", 'The matching control requires a nonblank variant.');
+        Assert.AreEqual(PurchaseLine."Variant Code", ProductionLine."Variant Code", 'The control must keep a matching nonblank native variant.');
+        Commit();
+        VerifyNativeVariantSelection(ProductionLine, PurchaseLine);
+        BeforeState := NativeVariantArtifactState(ProductionLine);
+
+        // [WHEN] The matching purchase requests the same native forward transfer again.
+        asserterror Fixture.InvokeNativeVariantForward(Purchase);
+
+        // [THEN] Coverage, not an identity mismatch, prevents duplication.
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.ExpectedError('covered');
+        VerifyNativeVariantSelection(ProductionLine, PurchaseLine);
+        VerifyNativeVariantFullCoverage(PurchaseLine, ReplacementVariant.Code);
+        Assert.AreEqual(BeforeState, NativeVariantArtifactState(ProductionLine), 'Matching FULL original coverage must create no duplicates or rewrite headers, components or originals.');
+        Fixture.VerifyVendorRoutingMasters();
+
+        // [GIVEN] Only the production variant changes, leaving the original purchase association in place.
         BeforeEdit := ProductionLine;
         ProductionLine.Validate("Variant Code", ReplacementVariant.Code);
         ProductionLine.Modify(true);
@@ -161,41 +179,6 @@ codeunit 149931 "Subc. WIP Planning Test"
         VerifyNativeVariantSelection(ProductionLine, PurchaseLine);
         VerifyNativeVariantFullCoverage(PurchaseLine, ReplacementVariant.Code);
         Assert.AreEqual(BeforeState, NativeVariantArtifactState(ProductionLine), 'Stale selection must create no headers, components or WIP and must not rewrite any original order.');
-        Fixture.VerifyVendorRoutingMasters();
-        Fixture.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
-    procedure MatchingProductionVariantKeepsFullOriginalCoverage()
-    var
-        ProductionLine: Record "Prod. Order Line";
-        Purchase: Record "Purchase Header";
-        PurchaseLine: Record "Purchase Line";
-        ReplacementVariant: Record "Item Variant";
-        BeforeState: Text;
-    begin
-        // [FEATURE] [AI test 1.0] [Subcontracting] [WIP]
-        // [SCENARIO 654802] Matching production A and purchase A retain native FULL original twelve coverage without another order.
-        Initialize();
-        Fixture.InitializeSetup();
-
-        // [GIVEN] The same genuine native original A12 has neither shipped nor produced any finished output.
-        PrepareNativeVariantFullOriginal(ProductionLine, Purchase, PurchaseLine, ReplacementVariant);
-        Assert.AreEqual(PurchaseLine."Variant Code", ProductionLine."Variant Code", 'The control must keep a matching nonblank native variant.');
-        Commit();
-        VerifyNativeVariantSelection(ProductionLine, PurchaseLine);
-        BeforeState := NativeVariantArtifactState(ProductionLine);
-
-        // [WHEN] The matching purchase requests the same native forward transfer again.
-        asserterror Fixture.InvokeNativeVariantForward(Purchase);
-
-        // [THEN] Native coverage, not an identity mismatch, refuses duplication and preserves the complete original orders.
-        Assert.ExpectedErrorCode('Dialog');
-        Assert.ExpectedError('covered');
-        VerifyNativeVariantSelection(ProductionLine, PurchaseLine);
-        VerifyNativeVariantFullCoverage(PurchaseLine, ReplacementVariant.Code);
-        Assert.AreEqual(BeforeState, NativeVariantArtifactState(ProductionLine), 'Matching FULL original coverage must create no duplicates or rewrite headers, components or originals.');
         Fixture.VerifyVendorRoutingMasters();
         Fixture.Finish();
     end;
@@ -413,33 +396,28 @@ codeunit 149931 "Subc. WIP Planning Test"
         PurchaseLine: Record "Purchase Line";
         UnusedLine: Record "Purchase Line";
         Source20, Source30 : Code[10];
-        Variant: Integer;
     begin
+        // [FEATURE] [AI test 1.0] [Subcontracting] [WIP]
         // [SCENARIO 654802] Expanded discovery cannot spend one predecessor's excess coverage on another predecessor's demand.
         Initialize();
-        for Variant := 1 to 2 do begin
-            // [GIVEN] WIP-only demand is 12 per predecessor, with moved physical sources and native open transfer lines.
-            Fixture.PrepareVendorRoutingOverlap(24, 24, false, false, Purchase, PurchaseLine, UnusedLine, Source20, Source30);
-            Fixture.FilterVendorRoutingComponents(Component);
-            Component.DeleteAll(true);
-            Fixture.CreateVendorRoutingForward(Purchase);
-            if Variant = 1 then
-                RetainVendorRoutingOverlapClaim(PurchaseLine, Source20, Source30, 24, 0);
 
-            // [WHEN] Transfers are requested with either 24/0 or 12/12 predecessor coverage.
-            if Variant = 1 then
-                Fixture.CreateVendorRoutingForward(Purchase)
-            else
-                ExpectVendorRoutingNoCreation(Purchase, '', '', '');
+        // [GIVEN] WIP-only demand is 12 per predecessor, with moved physical sources and native open transfer lines.
+        Fixture.PrepareVendorRoutingOverlap(24, 24, false, false, Purchase, PurchaseLine, UnusedLine, Source20, Source30);
+        Fixture.FilterVendorRoutingComponents(Component);
+        Component.DeleteAll(true);
+        Fixture.CreateVendorRoutingForward(Purchase);
 
-            // [THEN] Only the missing predecessor receives another 12; genuinely balanced coverage creates nothing.
-            if Variant = 1 then
-                VerifyVendorRoutingOverlapTuple(PurchaseLine, '20', Source20, 24, 24)
-            else
-                VerifyVendorRoutingOverlapTuple(PurchaseLine, '20', Source20, 12, 12);
-            VerifyVendorRoutingOverlapTuple(PurchaseLine, '30', Source30, 12, 12);
-            Fixture.Finish();
-        end;
+        // [WHEN] A balanced retry is refused without changing either original.
+        ExpectVendorRoutingNoCreation(Purchase, '', '', '');
+        VerifyVendorRoutingOverlapTuple(PurchaseLine, '20', Source20, 12, 12);
+        VerifyVendorRoutingOverlapTuple(PurchaseLine, '30', Source30, 12, 12);
+        RetainVendorRoutingOverlapClaim(PurchaseLine, Source20, Source30, 24, 0);
+        Fixture.CreateVendorRoutingForward(Purchase);
+
+        // [THEN] The same total split 24/0 needs another 12 only on operation 30.
+        VerifyVendorRoutingOverlapTuple(PurchaseLine, '20', Source20, 24, 24);
+        VerifyVendorRoutingOverlapTuple(PurchaseLine, '30', Source30, 12, 12);
+        Fixture.Finish();
     end;
 
     [Test]

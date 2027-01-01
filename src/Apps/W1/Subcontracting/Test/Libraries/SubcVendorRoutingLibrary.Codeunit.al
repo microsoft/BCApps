@@ -133,20 +133,32 @@ codeunit 140009 "Subc. Vendor Routing Library"
 
     procedure BlockVendorPayments()
     begin
+        VRVendor[2].Validate("Privacy Blocked", false);
         VRVendor[2].Validate(Blocked, VRVendor[2].Blocked::Payment);
         VRVendor[2].Modify(true);
+        VerifyVendorBlock(VRVendor[2].Blocked::Payment, false);
     end;
 
     procedure BlockVendor()
     begin
         VRVendor[2].Validate(Blocked, VRVendor[2].Blocked::All);
         VRVendor[2].Modify(true);
+        VerifyVendorBlock(VRVendor[2].Blocked::All, false);
     end;
 
     procedure PrivacyBlockVendor()
     begin
+        VRVendor[2].Validate(Blocked, VRVendor[2].Blocked::" ");
         VRVendor[2].Validate("Privacy Blocked", true);
         VRVendor[2].Modify(true);
+        VerifyVendorBlock(VRVendor[2].Blocked::All, true);
+    end;
+
+    local procedure VerifyVendorBlock(ExpectedBlock: Enum "Vendor Blocked"; ExpectedPrivacy: Boolean)
+    begin
+        VRVendor[2].Get(VRVendor[2]."No.");
+        Assert.AreEqual(ExpectedBlock, VRVendor[2].Blocked, 'The persisted purchasing restriction must match the scenario.');
+        Assert.AreEqual(ExpectedPrivacy, VRVendor[2]."Privacy Blocked", 'The persisted privacy restriction must match the scenario.');
     end;
 
     procedure AssignTargetPurchase(TargetPurchase: Record "Purchase Header")
@@ -211,6 +223,13 @@ codeunit 140009 "Subc. Vendor Routing Library"
     procedure SelectSuggestion()
     begin
         VRReq.SetRecFilter();
+    end;
+
+    procedure RestoreSavedSuggestion(SavedSuggestion: Record "Requisition Line")
+    begin
+        VRReq.Reset();
+        VRReq.Get(SavedSuggestion."Worksheet Template Name", SavedSuggestion."Journal Batch Name", SavedSuggestion."Line No.");
+        Assert.AreEqual(SavedSuggestion.SystemId, VRReq.SystemId, 'Carryout must retain the same saved suggestion.');
     end;
 
     procedure CarryOutSuggestion()

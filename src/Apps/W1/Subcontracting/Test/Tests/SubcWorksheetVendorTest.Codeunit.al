@@ -505,34 +505,11 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
 
     [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler')]
-    procedure WorksheetVendorNoKeepsChosenVendor()
-    var
-        RowVersion: BigInteger;
-        BeforeSiblingVendors: Text;
-    begin
-        // [FEATURE] [Subcontracting] [Worksheet Vendor]
-        // [SCENARIO 654802] No preserves both the chosen worksheet vendor and the untouched routing row.
-        Initialize();
-        // [GIVEN] A real production-linked suggestion, with MAIN different from the new vendor's ordinary EAST.
-        Fixture.CreateWithOtherOrder(0, 12);
-        RowVersion := Fixture.GetRouting(1).SystemRowVersion;
-        BeforeSiblingVendors := VendorRoutingSiblingVendors();
-        // [WHEN] The user declines the routing update on page 20504.
-        Fixture.ChangeWorksheetVendor(Fixture.GetVendor(2)."No.", false, true);
-        Assert.AreEqual(BeforeSiblingVendors, VendorRoutingSiblingVendors(), 'No must preserve the public effective vendor of every full-key nonselected operation.');
-        // [THEN] Missing confirmation or EAST is a failure even though the old routing vendor itself is unchanged.
-        Fixture.VerifyWorksheetVendor(Fixture.GetVendor(2)."No.", Fixture.GetMainLocation().Code);
-        Fixture.VerifySelectedVendor(Fixture.GetVendor(1)."No.");
-        Assert.AreEqual(RowVersion, Fixture.GetRouting(1).SystemRowVersion, 'No must not write the routing row.');
-        Fixture.VerifyVendorRoutingUnchanged();
-        Fixture.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler')]
     procedure ConsecutiveNoUsesEffectiveRoutingVendor()
     var
         Worksheet: TestPage "Subc. Subcontracting Worksheet";
+        RowVersion: BigInteger;
+        BeforeSiblingVendors: Text;
         Reopen: Boolean;
         Variant: Integer;
     begin
@@ -543,6 +520,8 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
             // [GIVEN] An explicitly declined first replacement; the persisted routing still belongs to the old vendor.
             Fixture.CreateWithOtherOrder(0, 12);
             Reopen := Variant <> 2;
+            RowVersion := Fixture.GetRouting(1).SystemRowVersion;
+            BeforeSiblingVendors := VendorRoutingSiblingVendors();
             Fixture.OpenVendorRoutingWorksheet(Worksheet);
             Fixture.QueueVendorRoutingChoice(Fixture.GetVendor(2)."No.", false);
             Worksheet."Vendor No.".SetValue(Fixture.GetVendor(2)."No.");
@@ -550,7 +529,11 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
             Fixture.AssertEmpty();
             if Reopen then begin
                 Worksheet.Close();
-                Fixture.ReloadVendorRoutingSuggestion();
+                Fixture.VerifyWorksheetVendor(Fixture.GetVendor(2)."No.", Fixture.GetMainLocation().Code);
+                Fixture.VerifySelectedVendor(Fixture.GetVendor(1)."No.");
+                Assert.AreEqual(RowVersion, Fixture.GetRouting(1).SystemRowVersion, 'No must not write the routing row.');
+                Assert.AreEqual(BeforeSiblingVendors, VendorRoutingSiblingVendors(), 'No must preserve the public effective vendor of every full-key nonselected operation.');
+                Fixture.VerifyVendorRoutingUnchanged();
                 Fixture.OpenVendorRoutingWorksheet(Worksheet);
             end;
             // [WHEN] The next selection is a third vendor, or is already the actual effective routing vendor.
@@ -937,30 +920,46 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
     [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
     procedure AcceptedVendorGuardsRollBack()
     var
+        Component: Record "Prod. Order Component";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
         BeforeState: Text;
         Variant: Integer;
     begin
         // [FEATURE] [Subcontracting] [Worksheet Vendor]
-        // [SCENARIO 654802] Open, posted, orphan and transit commitments reject Yes atomically but permit No.
+        // [SCENARIO 654802] Open transfers, posted components, moved WIP and transit commitments reject Yes atomically but permit No.
         Initialize();
         for Variant := 1 to 4 do begin
             // [GIVEN] Native documents establish each guard after a separate calculated suggestion has been saved.
             Fixture.CreateWithOtherOrder(0, 12);
-            Fixture.StockVendorRoutingComponents();
+            if Variant = 3 then begin
+                Fixture.FilterVendorRoutingComponents(Component);
+                Component.DeleteAll(true);
+            end else
+                Fixture.StockVendorRoutingComponents();
             Fixture.CreateVendorRoutingPurchase(Fixture.GetRouting(1), PurchaseHeader, PurchaseLine);
             Fixture.CreateVendorRoutingForward(PurchaseHeader);
             Fixture.FindVendorRoutingTransfer(PurchaseHeader, Fixture.GetMainLocation().Code, false, TransferHeader);
             case Variant of
-                2, 3:
+                2:
                     LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
+                3:
+                    // Direct posting closes the WIP-only order so a retained transfer line cannot mask the stock guard.
+                    Fixture.PostVendorRoutingDirect(TransferHeader, false);
                 4:
                     LibraryWarehouse.PostTransferOrder(TransferHeader, true, false);
             end;
-            if Variant = 3 then
+            if Variant = 3 then begin
                 Fixture.MoveVendorRoutingLocation(1, Fixture.GetVendor(3)."Subc. Location Code");
+                Assert.AreNotEqual(PurchaseHeader."Subc. Location Code", Fixture.GetVendor(1)."Subc. Location Code", 'The vendor must no longer point at the posted WIP.');
+                Assert.RecordIsEmpty(Component);
+                TransferLine.SetRange("Document No.", TransferHeader."No.");
+                Assert.RecordIsEmpty(TransferLine);
+                Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), PurchaseHeader."Subc. Location Code", false, 12);
+            end;
+            Commit();
             BeforeState := Fixture.VendorRoutingBusinessState() + Fixture.VendorRoutingArtifactState();
             Fixture.QueueVendorRoutingChoice(Fixture.GetVendor(2)."No.", true);
             // [WHEN] The actual worksheet replacement is accepted despite the native commitment.
@@ -968,6 +967,10 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
             // [THEN] It is a contextual business guard, not a fixture/handler error, and all persisted state rolled back.
             Assert.ExpectedError(Fixture.GetProductionOrder()."No.");
             Assert.ExpectedErrorCode('TestValidation');
+            if Variant = 3 then begin
+                Assert.ExpectedError('remaining components or WIP items transferred to the subcontractor');
+                Assert.ExpectedError(PurchaseHeader."No.");
+            end;
             Assert.AreEqual(1, Fixture.GetVendorQuestionCount(), 'The accepted question must be the action that reached the guard.');
             Fixture.VerifyWorksheetVendor(Fixture.GetVendor(1)."No.", Fixture.GetMainLocation().Code);
             Fixture.VerifySelectedVendor(Fixture.GetVendor(1)."No.");
@@ -1046,39 +1049,19 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
 
     [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler')]
-    procedure WorksheetAcceptsPaymentBlockedVendor()
-    begin
-        // [FEATURE] [AI test 1.0] [Subcontracting] [Worksheet Vendor]
-        // [SCENARIO 654802] Payment blocking is purchasing-compatible and must not reject an accepted operation vendor.
-        Initialize();
-        Fixture.InitializeSetup();
-
-        // [GIVEN] V2 is blocked only for payments and has a valid subcontracting location.
-        Fixture.CreateWithOtherOrder(0, 12);
-        Fixture.BlockVendorPayments();
-
-        // [WHEN] The real worksheet vendor replacement is accepted.
-        Fixture.ChangeWorksheetVendor(Fixture.GetVendor(2)."No.", true, true);
-
-        // [THEN] The persisted worksheet and public operation reader agree, with production and masters untouched.
-        Fixture.VerifyWorksheetVendor(Fixture.GetVendor(2)."No.", Fixture.GetMainLocation().Code);
-        Fixture.VerifySelectedVendor(Fixture.GetVendor(2)."No.");
-        Fixture.VerifyVendorRoutingUnchanged();
-        Fixture.Finish();
-    end;
-
-    [Test]
-    procedure WorksheetRejectsAllBlockedVendor()
+    procedure WorksheetVendorBlockTransitionFlow()
     var
+        SuggestionId: Guid;
         BeforeState: Text;
     begin
         // [FEATURE] [AI test 1.0] [Subcontracting] [Worksheet Vendor]
-        // [SCENARIO 654802] Native All blocking still rejects a worksheet replacement without routing or purchase side effects.
+        // [SCENARIO 654802] All and privacy blocks reject V2 without side effects; Payment alone allows the replacement.
         Initialize();
         Fixture.InitializeSetup();
 
         // [GIVEN] V2 is blocked for all purchasing documents.
         Fixture.CreateWithOtherOrder(0, 12);
+        SuggestionId := Fixture.GetSuggestion().SystemId;
         Fixture.BlockVendor();
         BeforeState := Fixture.VendorRoutingPurchaseState() + Fixture.VendorRoutingArtifactState() + Fixture.VendorRoutingRowVersions();
         Commit();
@@ -1091,21 +1074,9 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
         Assert.ExpectedError(Fixture.GetVendor(2)."No.");
         Assert.ExpectedErrorCode('TestValidation');
         VerifyVendorRoutingRejectedChoice(BeforeState);
-        Fixture.Finish();
-    end;
-
-    [Test]
-    procedure WorksheetRejectsPrivacyBlockedVendor()
-    var
-        BeforeState: Text;
-    begin
-        // [FEATURE] [AI test 1.0] [Subcontracting] [Worksheet Vendor]
-        // [SCENARIO 654802] The native privacy guard must remain effective independently of Payment acceptance.
-        Initialize();
-        Fixture.InitializeSetup();
+        Assert.AreEqual(SuggestionId, Fixture.GetSuggestion().SystemId, 'All blocking must preserve the suggestion for the privacy retry.');
 
         // [GIVEN] Native privacy validation blocks V2 and also sets its All flag.
-        Fixture.CreateWithOtherOrder(0, 12);
         Fixture.PrivacyBlockVendor();
         BeforeState := Fixture.VendorRoutingPurchaseState() + Fixture.VendorRoutingArtifactState() + Fixture.VendorRoutingRowVersions();
         Commit();
@@ -1118,6 +1089,17 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
         Assert.ExpectedError(Fixture.GetVendor(2)."No.");
         Assert.ExpectedErrorCode('TestValidation');
         VerifyVendorRoutingRejectedChoice(BeforeState);
+        Assert.AreEqual(SuggestionId, Fixture.GetSuggestion().SystemId, 'Privacy blocking must preserve the suggestion for the payment-only retry.');
+
+        // [WHEN] Privacy is cleared and only payments are blocked.
+        Fixture.BlockVendorPayments();
+        Fixture.ChangeWorksheetVendor(Fixture.GetVendor(2)."No.", true, true);
+
+        // [THEN] Exactly one routing question leads to the persisted choice, without changing production or masters.
+        Fixture.VerifyWorksheetVendor(Fixture.GetVendor(2)."No.", Fixture.GetMainLocation().Code);
+        Assert.AreEqual(SuggestionId, Fixture.GetSuggestion().SystemId, 'The accepted choice must update the original suggestion.');
+        Fixture.VerifySelectedVendor(Fixture.GetVendor(2)."No.");
+        Fixture.VerifyVendorRoutingUnchanged();
         Fixture.Finish();
     end;
 
@@ -1337,6 +1319,9 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
     [HandlerFunctions('VendorRoutingConfirmHandler')]
     procedure SavedNewSuggestionRefusesDisabledMaster()
     var
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        SavedSuggestion: Record "Requisition Line";
         BeforeState: Text;
         BeforeQuantity: Decimal;
     begin
@@ -1350,7 +1335,8 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
         Fixture.ChangeWorksheetVendor(Fixture.GetVendor(2)."No.", true, true);
         Fixture.ReloadVendorRoutingSuggestion();
         Assert.AreEqual(Fixture.GetSuggestion()."Action Message"::New, Fixture.GetSuggestion()."Action Message", 'The preflight is specifically a New purchase boundary.');
-        BeforeQuantity := Fixture.GetSuggestion().Quantity;
+        SavedSuggestion := Fixture.GetSuggestion();
+        BeforeQuantity := SavedSuggestion.Quantity;
         Fixture.SetVendorRoutingMaster('');
         Commit();
         BeforeState := Fixture.VendorRoutingBusinessState() + Fixture.VendorRoutingRowVersions() + Fixture.VendorRoutingPurchaseState() + Fixture.VendorRoutingArtifactState();
@@ -1364,29 +1350,13 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
         Assert.ExpectedError(Fixture.GetWorkCenter(1)."No.");
         Assert.ExpectedErrorCode('TestField');
         Assert.AreEqual(BeforeState, Fixture.VendorRoutingBusinessState() + Fixture.VendorRoutingRowVersions() + Fixture.VendorRoutingPurchaseState() + Fixture.VendorRoutingArtifactState(), 'Saved New carryout must not create or append a purchase while disabled.');
+        Fixture.RestoreSavedSuggestion(SavedSuggestion);
         Fixture.VerifyWorksheetVendor(Fixture.GetVendor(2)."No.", Fixture.GetMainLocation().Code);
         Assert.AreEqual(BeforeQuantity, Fixture.GetSuggestion().Quantity, 'The rejected saved suggestion must retain its quantity.');
         Assert.AreEqual(Fixture.GetSuggestion()."Action Message"::New, Fixture.GetSuggestion()."Action Message", 'The saved suggestion must remain New.');
         Fixture.VerifySelectedEligibility('', false);
-        Fixture.Finish();
-    end;
 
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler')]
-    procedure RestoredSavedSuggestionCarriesChosenVendor()
-    var
-        Purchase: Record "Purchase Header";
-        PurchaseLine: Record "Purchase Line";
-    begin
-        // [FEATURE] [AI test 1.0] [Subcontracting] [Purchasing]
-        // [SCENARIO 654802] Restored eligibility still permits native saved-suggestion No semantics and purchasing.
-        Initialize();
-        Fixture.InitializeSetup();
-
-        // [GIVEN] V2 was accepted before a native clear/restore to master V4.
-        Fixture.CreateWithOtherOrder(0, 12);
-        Fixture.ChangeWorksheetVendor(Fixture.GetVendor(2)."No.", true, true);
-        Fixture.SetVendorRoutingMaster('');
+        // [GIVEN] Restore eligibility with V4 and decline the routing change on the same saved line.
         Fixture.SetVendorRoutingMaster(Fixture.GetVendor(4)."No.");
         Fixture.ChangeWorksheetVendor(Fixture.GetVendor(3)."No.", false, true);
         Fixture.SelectSuggestion();
