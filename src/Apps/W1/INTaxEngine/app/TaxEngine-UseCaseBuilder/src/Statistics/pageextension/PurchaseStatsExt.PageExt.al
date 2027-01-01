@@ -33,6 +33,11 @@ pageextension 20287 "Purchase Stats Ext" extends "Purchase Order Statistics"
         FormatLine();
     end;
 
+    procedure RefreshTaxComponentSummary()
+    begin
+        UpdateComponentRecords();
+    end;
+
     local procedure UpdateComponentRecords()
     var
         CurrentPurchaseLine: Record "Purchase Line";

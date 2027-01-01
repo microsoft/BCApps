@@ -53,6 +53,11 @@ pageextension 18567 "Purch. Ord. Statistics" extends "Purchase Order Statistics"
         FormatLine();
     end;
 
+    procedure RefreshTotalInclTaxAmount()
+    begin
+        GetTotalInclTaxAmount();
+    end;
+
     local procedure GetTotalInclTaxAmount()
     var
         CalcStatistics: Codeunit "Calculate Statistics";
