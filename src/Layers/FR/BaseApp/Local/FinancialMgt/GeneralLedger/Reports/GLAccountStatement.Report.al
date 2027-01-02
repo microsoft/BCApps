@@ -1,3 +1,4 @@
+#if not CLEAN30
 // ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
@@ -9,6 +10,9 @@ using Microsoft.Finance.GeneralLedger.Ledger;
 
 report 10842 "G/L Account Statement"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to the French financial reporting capability in the Reports FR app.';
     DefaultLayout = RDLC;
     RDLCLayout = './Local/FinancialMgt/GeneralLedger/Reports/GLAccountStatement.rdlc';
     ApplicationArea = Basic, Suite;
@@ -52,15 +56,6 @@ report 10842 "G/L Account Statement"
             {
             }
             column(GLEntryDebitAmtCreditAmt; "G/L Entry"."Debit Amount" - "G/L Entry"."Credit Amount")
-            {
-            }
-            column(TotalDebit; TotalDebit)
-            {
-            }
-            column(TotalCredit; TotalCredit)
-            {
-            }
-            column(TotalBalance; TotalBalance)
             {
             }
             column(GLBaljustificationCaption; GLBaljustificationCaptionLbl)
@@ -143,45 +138,40 @@ report 10842 "G/L Account Statement"
                 column(GLAccountNo_GLEntry; "G/L Account No.")
                 {
                 }
+                column(TotalDebit; TotalDebit)
+                {
+                }
+                column(TotalCredit; TotalCredit)
+                {
+                }
+                column(TotalBalance; TotalBalance)
+                {
+                }
 
                 trigger OnAfterGetRecord()
                 var
                     GLEntryCopy: Record "G/L Entry";
                     Skip: Boolean;
                 begin
-                    TotalDebit := TotalDebit + "Debit Amount";
-                    TotalCredit := TotalCredit + "Credit Amount";
-                    TotalBalance := TotalBalance + "Debit Amount" - "Credit Amount";
-
                     GLEntryCopy := "G/L Entry";
                     GLEntryCopy.OnSkipGLEntryByReviewStatus(GLEntryCopy, ReviewStatus, EvaluationDate, Skip);
-                    if Skip then
+                    case ApplicationStatus of
+                        ApplicationStatus::Applied:
+                            Skip := Skip or (Letter <> UpperCase(Letter)) or (Letter = '') or
+                                ((EvaluationDate <> 0D) and ("Letter Date" > EvaluationDate));
+                        ApplicationStatus::"Not Applied":
+                            Skip := Skip or ((Letter = UpperCase(Letter)) and (Letter <> '') and
+                                ((EvaluationDate = 0D) or ("Letter Date" < EvaluationDate)));
+                    end;
+                    if Skip then begin
                         CurrReport.Skip();
+                        exit;
+                    end;
 
-                    if EvaluationDate <> 0D then
-                        case ApplicationStatus of
-                            ApplicationStatus::Applied:
-                                if ((Letter <> UpperCase(Letter)) or (Letter = '')) or
-                                   ("Letter Date" > EvaluationDate)
-                                then
-                                    CurrReport.Skip();
-                            ApplicationStatus::"Not Applied":
-                                if ((Letter = UpperCase(Letter)) and (Letter <> '')) and
-                                   ("Letter Date" < EvaluationDate)
-                                then
-                                    CurrReport.Skip();
-                        end
-                    else
-                        case ApplicationStatus of
-                            ApplicationStatus::Applied:
-                                if (Letter <> UpperCase(Letter)) or (Letter = '') then
-                                    CurrReport.Skip();
-                            ApplicationStatus::"Not Applied":
-                                if (Letter = UpperCase(Letter)) and (Letter <> '') then
-                                    CurrReport.Skip();
-                        end;
-
-                    GLAccBalance := GLAccBalance + "G/L Entry"."Debit Amount" - "G/L Entry"."Credit Amount";
+                    TotalDebit += "Debit Amount";
+                    TotalCredit += "Credit Amount";
+                    TotalBalance += "Debit Amount" - "Credit Amount";
+                    GLAccBalance += "Debit Amount" - "Credit Amount";
                 end;
 
                 trigger OnPreDataItem()
@@ -193,7 +183,7 @@ report 10842 "G/L Account Statement"
 
             trigger OnAfterGetRecord()
             begin
-                Balance := 0;
+                GLAccBalance := 0;
             end;
 
             trigger OnPreDataItem()
@@ -298,4 +288,4 @@ report 10842 "G/L Account Statement"
         DescriptionCaptionLbl: Label 'Description';
         GrandTotalCaptionLbl: Label 'Grand Total';
 }
-
+#endif

@@ -1401,12 +1401,12 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Code.BlankNegAndZero(Fields!FiscalYearNetChange.Value)</Value>
+                                  <Value>=Code.BlankNegAndZero(Fields!FiscalYearDebitChange.Value)</Value>
                                   <Style>
                                     <FontFamily>Segoe UI</FontFamily>
                                     <FontSize>8pt</FontSize>
                                     <FontWeight>=iif(Fields!GLAccountType.Value=0,"Normal","Bold")</FontWeight>
-                                    <Format>=Fields!FiscalYearNetChangeFormat.Value</Format>
+                                    <Format>=Fields!FiscalYearDebitChangeFormat.Value</Format>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -1534,7 +1534,7 @@
                                     <FontFamily>Segoe UI</FontFamily>
                                     <FontSize>8pt</FontSize>
                                     <FontWeight>=iif(Fields!GLAccountType.Value=0,"Normal","Bold")</FontWeight>
-                                    <Format>=Fields!FiscalYearNetChangeFormat.Value</Format>
+                                    <Format>=Fields!FiscalYearDebitChangeFormat.Value</Format>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -2079,11 +2079,11 @@ End Function
         <Field Name="GLAccountNameIndented">
           <DataField>GLAccountNameIndented</DataField>
         </Field>
-        <Field Name="FiscalYearNetChange">
-          <DataField>FiscalYearNetChange</DataField>
+        <Field Name="FiscalYearDebitChange">
+          <DataField>FiscalYearDebitChange</DataField>
         </Field>
-        <Field Name="FiscalYearNetChangeFormat">
-          <DataField>FiscalYearNetChangeFormat</DataField>
+        <Field Name="FiscalYearDebitChangeFormat">
+          <DataField>FiscalYearDebitChangeFormat</DataField>
         </Field>
         <Field Name="FiscalYearCreditChange">
           <DataField>FiscalYearCreditChange</DataField>

@@ -275,11 +275,11 @@ codeunit 8618 "Config. Excel Exchange"
         exit(TempSelectedTable.Get(TableId));
     end;
 
-    local procedure IsWorksheetSelected(var TempConfigPackageTable: Record "Config. Package Table" temporary; WrksheetId: Integer): Boolean
+    local procedure FindSelectedWorksheet(var TempConfigPackageTable: Record "Config. Package Table" temporary; WrksheetId: Integer): Boolean
     begin
         TempConfigPackageTable.Reset();
         TempConfigPackageTable.SetRange("Processing Order", WrksheetId);
-        exit(not TempConfigPackageTable.IsEmpty);
+        exit(TempConfigPackageTable.FindFirst());
     end;
 
     local procedure IsImportFromExcelConfirmed(var TempConfigPackageTable: Record "Config. Package Table" temporary): Boolean
@@ -340,6 +340,7 @@ codeunit 8618 "Config. Excel Exchange"
                 begin
                     TempConfigPackageTable."Processing Order" := WrkSheetId;
                     Evaluate(TempConfigPackageTable."Table ID", Value);
+                    OnResolveExcelImportTableId(TempConfigPackageTable."Table ID");
                     TempConfigPackageTable."Delayed Insert" := not ConfigPackage.Get(TempConfigPackageTable."Package Code");
                     // New Package flag value
                     TempConfigPackageTable.Validated := not ConfigPackageTable.Get(TempConfigPackageTable."Package Code", TempConfigPackageTable."Table ID");
@@ -394,8 +395,8 @@ codeunit 8618 "Config. Excel Exchange"
         WrkSheetId := WrkbkReader.FirstSheetId;
         DataColumnTableId := 0;
         repeat
-            if IsWorksheetSelected(TempConfigPackageTable, WrkSheetId) then
-                ReadWorksheetData(WrkSheetId, DataColumnTableId);
+            if FindSelectedWorksheet(TempConfigPackageTable, WrkSheetId) then
+                ReadWorksheetData(WrkSheetId, DataColumnTableId, TempConfigPackageTable);
             WrkSheetId += 1;
             DataColumnTableId += 2;
         until WrkSheetId >= SheetCount;
@@ -414,7 +415,7 @@ codeunit 8618 "Config. Excel Exchange"
         exit(Imported);
     end;
 
-    local procedure ReadWorksheetData(WrkSheetId: Integer; DataColumnTableId: Integer)
+    local procedure ReadWorksheetData(WrkSheetId: Integer; DataColumnTableId: Integer; var TempConfigPackageTable: Record "Config. Package Table" temporary)
     var
         TempXMLBuffer: Record "XML Buffer" temporary;
         CellData: DotNet CellData;
@@ -431,6 +432,7 @@ codeunit 8618 "Config. Excel Exchange"
         CurrentRowIndex: Integer;
         RowChanged: Boolean;
         FirstDataRow: Integer;
+        SourceTableId: Integer;
         CellValueText: Text;
     begin
         WrkShtReader := WrkbkReader.GetWorksheetById(Format(WrkSheetId));
@@ -458,12 +460,18 @@ codeunit 8618 "Config. Excel Exchange"
                             OnReadWorksheetDataOnAfterPackageCodeRead(CellValueText, FirstDataRow);
                         end;
                         if (CellData.RowNumber = 1) and (CellData.ColumnNumber = 3) then begin
+                            Evaluate(SourceTableId, CellValueText);
                             DataColumn := DataTable.Columns.Item(0);
-                            DataRow.Item(0, CellValueText);
+                            DataRow.Item(0, Format(TempConfigPackageTable."Table ID", 0, 9));
                             DataTable.Rows.Add(DataRow);
                             DataColumn := DataTable.Columns.Item(2);
                             DataColumn.AllowDBNull(true);
                             DataTable := DataSet.Tables.Item(DataColumnTableId + 1);
+                            if SourceTableId <> TempConfigPackageTable."Table ID" then begin
+                                // The XML importer looks up records by the destination table's element name.
+                                TempConfigPackageTable.CalcFields("Table Name");
+                                DataTable.TableName := ConfigXMLExchange.GetElementName(TempConfigPackageTable."Table Name");
+                            end;
                             ColumnCount := 0;
                             TotalColumnCount := DataTable.Columns.Count - 1;
                             repeat
@@ -885,6 +893,11 @@ codeunit 8618 "Config. Excel Exchange"
 
     [IntegrationEvent(false, false)]
     local procedure OnExportExcelOnBeforeWrkShtWriterCreateTableParts(var ConfigPackageTable: Record "Config. Package Table"; var DataTableCounter: Integer)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnResolveExcelImportTableId(var TableId: Integer)
     begin
     end;
 
