@@ -1,5 +1,5 @@
 // ------------------------------------------------------------------------------------------------
-// Copyright (c) Microsoft Corporation. All rights reserved. 
+// Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
 
@@ -1335,6 +1335,37 @@ codeunit 139544 "Trial Balance Excel Reports"
         TempTrialBalanceData.FindFirst();
         Assert.AreEqual(DimensionValue1.Code, TempTrialBalanceData."Dimension 1 Code", 'BU2 row should be the filtered dimension');
         Assert.AreEqual(AmountBU2, TempTrialBalanceData.Balance, 'BU2 balance should match only the filtered dimension entry');
+    end;
+
+    [Test]
+    procedure QueryPathComputesHeadingAccountsWithTotaling()
+    var
+        PostingAccount1, PostingAccount2, HeadingAccount, GLAccount : Record "G/L Account";
+        TempDimension1Values, TempDimension2Values : Record "Dimension Value" temporary;
+        TempTrialBalanceData: Record "EXR Trial Balance Buffer";
+        TrialBalance: Codeunit "Trial Balance";
+    begin
+        // [SCENARIO 665649] Heading accounts with a Totaling range (e.g. ES major accounts) get the sum of their posting accounts.
+        Initialize();
+
+        // [GIVEN] Two posting accounts with entries and a Heading account totaling them
+        CreateGLAccount(PostingAccount1);
+        CreateGLAccount(PostingAccount2);
+        CreateGLAccount(HeadingAccount, Enum::"G/L Account Type"::Heading, PostingAccount1."No." + '..' + PostingAccount2."No.");
+        CreateGLEntryWithAmount(PostingAccount1."No.", '', '', '', WorkDate(), 500);
+        CreateGLEntryWithAmount(PostingAccount2."No.", '', '', '', WorkDate(), 300);
+
+        // [WHEN] Running the trial balance for the current year
+        GLAccount.SetRange("Date Filter", DMY2Date(1, 1, Date2DMY(WorkDate(), 3)), DMY2Date(31, 12, Date2DMY(WorkDate(), 3)));
+        TrialBalance.ConfigureTrialBalance(false, false);
+        TrialBalance.InsertTrialBalanceReportData(GLAccount, TempDimension1Values, TempDimension2Values, TempTrialBalanceData);
+
+        // [THEN] The Heading account has the summed balance and net change
+        TempTrialBalanceData.Reset();
+        TempTrialBalanceData.SetRange("G/L Account No.", HeadingAccount."No.");
+        TempTrialBalanceData.FindFirst();
+        Assert.AreEqual(800, TempTrialBalanceData.Balance, 'Heading account should sum the posting accounts in its Totaling range');
+        Assert.AreEqual(800, TempTrialBalanceData."Net Change", 'Heading account net change should sum the posting accounts in its Totaling range');
     end;
 
     local procedure CreateSampleBusinessUnits(HowMany: Integer)
