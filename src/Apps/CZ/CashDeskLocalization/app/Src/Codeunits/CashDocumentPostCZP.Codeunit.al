@@ -160,7 +160,6 @@ codeunit 11729 "Cash Document-Post CZP"
         CashDocumentLineCZP.SetRange("Cash Desk No.", CashDocumentHeaderCZP."Cash Desk No.");
         CashDocumentLineCZP.SetRange("Cash Document No.", CashDocumentHeaderCZP."No.");
         LineCount := 0;
-
         if CashDocumentLineCZP.FindSet() then
             repeat
                 LineCount += 1;
@@ -179,7 +178,6 @@ codeunit 11729 "Cash Document-Post CZP"
                     CashDocumentLineCZP.TestField("Account No.");
 
                     InitGenJnlLine(CashDocumentHeaderCZP, CashDocumentLineCZP);
-
                     case CashDocumentLineCZP."Account Type" of
                         CashDocumentLineCZP."Account Type"::"G/L Account":
                             TableID[1] := Database::"G/L Account";
@@ -201,7 +199,6 @@ codeunit 11729 "Cash Document-Post CZP"
                     No[3] := CashDocumentLineCZP."Responsibility Center";
                     TableID[4] := Database::"Cash Desk Event CZP";
                     No[4] := CashDocumentLineCZP."Cash Desk Event";
-
                     if not DimensionManagement.CheckDimValuePosting(TableID, No, CashDocumentLineCZP."Dimension Set ID") then begin
                         if CashDocumentLineCZP."Line No." <> 0 then
                             Error(
@@ -312,6 +309,14 @@ codeunit 11729 "Cash Document-Post CZP"
             else
                 TempGenJournalLine.Validate(TempGenJournalLine."Job Unit Price", InitCashDocumentLineCZP."Project Unit Price");
         end;
+        if TempGenJournalLine."System-Created Entry" and
+           (TempGenJournalLine."Account Type" = TempGenJournalLine."Account Type"::"G/L Account") and
+           (TempGenJournalLine."Gen. Posting Type" in [TempGenJournalLine."Gen. Posting Type"::Sale, TempGenJournalLine."Gen. Posting Type"::Purchase]) and
+           (TempGenJournalLine."VAT Posting" = TempGenJournalLine."VAT Posting"::"Automatic VAT Entry") and
+           (TempGenJournalLine."VAT Calculation Type" = TempGenJournalLine."VAT Calculation Type"::"Normal VAT")
+        then
+            // The source amount of a system-created G/L entry is the VAT base; VAT is posted separately.
+            TempGenJournalLine."Source Currency Amount" := TempGenJournalLine."Source Curr. VAT Base Amount";
         TempGenJournalLine."Shortcut Dimension 1 Code" := InitCashDocumentLineCZP."Shortcut Dimension 1 Code";
         TempGenJournalLine."Shortcut Dimension 2 Code" := InitCashDocumentLineCZP."Shortcut Dimension 2 Code";
         TempGenJournalLine."Dimension Set ID" := InitCashDocumentLineCZP."Dimension Set ID";

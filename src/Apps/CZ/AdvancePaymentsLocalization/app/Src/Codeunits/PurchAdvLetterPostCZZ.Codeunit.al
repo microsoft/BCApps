@@ -305,6 +305,7 @@ codeunit 31142 "Purch. Adv. Letter-Post CZZ"
                 GenJournalLine."Account No." := VATPostingSetup.GetPurchAdvLetterAccountCZZ();
                 GenJournalLine."Gen. Posting Type" := GenJournalLine."Gen. Posting Type"::Purchase;
                 GenJournalLine.CopyFromAdvancePostingBufferCZZ(AdvancePostingBufferCZZ);
+                GenJournalLine.AdjustSourceCurrencyAmountForVATCZZ();
                 if not AdvancePostingParametersCZZ."Temporary Entries Only" and not AdvancePostingBufferCZZ."Auxiliary Entry" then begin
                     OnPostAdvancePaymentVATOnBeforePost(
                         PurchAdvLetterHeaderCZZ, PurchAdvLetterEntryCZZ, AdvancePostingBufferCZZ,
@@ -395,6 +396,7 @@ codeunit 31142 "Purch. Adv. Letter-Post CZZ"
         GenJournalLine."Gen. Posting Type" := GenJournalLine."Gen. Posting Type"::Purchase;
         AdvancePostingBufferCZZ.ReverseAmounts();
         GenJournalLine.CopyFromAdvancePostingBufferCZZ(AdvancePostingBufferCZZ);
+        GenJournalLine.AdjustSourceCurrencyAmountForVATCZZ();
         if not AdvancePostingParametersCZZ."Temporary Entries Only" and not AdvancePostingBufferCZZ."Auxiliary Entry" then begin
             OnPostAdvancePaymentVATUnlinkingOnBeforePost(
                 PurchAdvLetterHeaderCZZ, PurchAdvLetterEntryCZZ, VATPostingSetup,
@@ -667,6 +669,7 @@ codeunit 31142 "Purch. Adv. Letter-Post CZZ"
                         GenJournalLine.Correction := true;
                         AdvancePostingBufferCZZ.ReverseAmounts();
                         GenJournalLine.CopyFromAdvancePostingBufferCZZ(AdvancePostingBufferCZZ);
+                        GenJournalLine.AdjustSourceCurrencyAmountForVATCZZ();
                         if not AdvancePostingParametersCZZ2."Temporary Entries Only" and not AdvancePostingBufferCZZ."Auxiliary Entry" then begin
                             OnPostAdvancePaymentUsageVATCancellationOnBeforePost(
                                 PurchAdvLetterHeaderCZZ, PurchAdvLetterEntryCZZ2, AdvancePostingBufferCZZ,
@@ -768,6 +771,7 @@ codeunit 31142 "Purch. Adv. Letter-Post CZZ"
             GenJournalLine."Gen. Posting Type" := GenJournalLine."Gen. Posting Type"::Purchase;
             AdvancePostingBufferCZZ.ReverseAmounts();
             GenJournalLine.CopyFromAdvancePostingBufferCZZ(AdvancePostingBufferCZZ);
+            GenJournalLine.AdjustSourceCurrencyAmountForVATCZZ();
             if not AdvancePostingParametersCZZ."Temporary Entries Only" and not AdvancePostingBufferCZZ."Auxiliary Entry" then begin
                 OnPostAdvanceCreditMemoVATOnBeforePost(
                     PurchAdvLetterHeaderCZZ, PurchAdvLetterEntryCZZ, AdvancePostingBufferCZZ,
@@ -1008,6 +1012,7 @@ codeunit 31142 "Purch. Adv. Letter-Post CZZ"
         GenJournalLine.Correction := true;
         AdvancePostingBufferCZZ.ReverseAmounts();
         GenJournalLine.CopyFromAdvancePostingBufferCZZ(AdvancePostingBufferCZZ);
+        GenJournalLine.AdjustSourceCurrencyAmountForVATCZZ();
         if (GenJournalLine."Currency Code" <> '') and
            (GenJournalLine."VAT Calculation Type" = GenJournalLine."VAT Calculation Type"::"Reverse Charge VAT")
         then
@@ -1514,6 +1519,7 @@ codeunit 31142 "Purch. Adv. Letter-Post CZZ"
             GenJournalLine."Gen. Posting Type" := GenJournalLine."Gen. Posting Type"::Purchase;
             AdvancePostingBufferCZZ.ReverseAmounts();
             GenJournalLine.CopyFromAdvancePostingBufferCZZ(AdvancePostingBufferCZZ);
+            GenJournalLine.AdjustSourceCurrencyAmountForVATCZZ();
             if GenJournalLine."VAT Calculation Type" = GenJournalLine."VAT Calculation Type"::"Reverse Charge VAT" then
                 GenJournalLine."VAT Posting" := GenJournalLine."VAT Posting"::"Manual VAT Entry";
             if not AdvancePostingParametersCZZ."Temporary Entries Only" and not AdvancePostingBufferCZZ."Auxiliary Entry" then begin
@@ -1885,6 +1891,7 @@ codeunit 31142 "Purch. Adv. Letter-Post CZZ"
         GenJournalLine."Gen. Posting Type" := GenJournalLine."Gen. Posting Type"::Purchase;
         GenJournalLine.Correction := true;
         GenJournalLine.CopyFromAdvancePostingBufferCZZ(AdvancePostingBufferCZZ);
+        GenJournalLine.AdjustSourceCurrencyAmountForVATCZZ();
         if (AdvancePostingBufferCZZ."VAT Calculation Type" = AdvancePostingBufferCZZ."VAT Calculation Type"::"Reverse Charge VAT") and
            (AdvancePostingBufferCZZ."VAT Amount (LCY)" <> 0)
         then
@@ -1904,6 +1911,7 @@ codeunit 31142 "Purch. Adv. Letter-Post CZZ"
         GenJournalLine."Gen. Posting Type" := GenJournalLine."Gen. Posting Type"::Purchase;
         AdvancePostingBufferCZZ.ReverseAmounts();
         GenJournalLine.CopyFromAdvancePostingBufferCZZ(AdvancePostingBufferCZZ);
+        GenJournalLine.AdjustSourceCurrencyAmountForVATCZZ();
         if (AdvancePostingBufferCZZ."VAT Calculation Type" = AdvancePostingBufferCZZ."VAT Calculation Type"::"Reverse Charge VAT") and
            (AdvancePostingBufferCZZ."VAT Amount (LCY)" <> 0)
         then begin
