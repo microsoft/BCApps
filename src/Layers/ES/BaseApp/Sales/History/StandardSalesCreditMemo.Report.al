@@ -898,6 +898,9 @@ report 1307 "Standard Sales - Credit Memo"
                 column(TotalVATAmount; Format(TotalAmountVAT, 0, AutoFormat.ResolveAutoFormat("Auto Format"::AmountFormat, Header."Currency Code")))
                 {
                 }
+                column(TotalVATAmountDecimal; TotalAmountVAT)
+                {
+                }
                 column(TotalVatMinusECAmount; TotalAmountVAT - TotalECAmount)
                 {
                 }
@@ -911,6 +914,9 @@ report 1307 "Standard Sales - Credit Memo"
                 {
                 }
                 column(TotalInvoiceDiscountAmount; Format(TotalInvDiscAmount, 0, AutoFormat.ResolveAutoFormat("Auto Format"::AmountFormat, Header."Currency Code")))
+                {
+                }
+                column(TotalInvoiceDiscountAmountDecimal; TotalInvDiscAmount)
                 {
                 }
                 column(TotalPaymentDiscountOnVAT; TotalPaymentDiscOnVAT)
@@ -1125,7 +1131,7 @@ report 1307 "Standard Sales - Credit Memo"
         if Header.GetFilters = '' then
             Error(NoFilterSetErr);
 
-        CompanyLogoPosition := SalesSetup."Logo Position on Documents";
+        CompanyLogoPosition := SalesSetup."Logo Position on Documents".AsInteger();
     end;
 
     var

@@ -41,6 +41,11 @@ page 6928 "Expense Reports API"
                 field(expenseUserSystemId; ExpenseUserSystemId)
                 {
                     Caption = 'Expense User System Id';
+
+                    trigger OnValidate()
+                    begin
+                        ExpenseUserSystemIdSet := true;
+                    end;
                 }
                 field(expenseUserName; Rec."Expense User Name")
                 {
@@ -219,6 +224,7 @@ page 6928 "Expense Reports API"
                     trigger OnValidate()
                     begin
                         Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay);
+                        ReimbursementCurrencyCodeSet := true;
                     end;
                 }
                 field(responsibilityCenter; Rec."Responsibility Center")
@@ -310,6 +316,8 @@ page 6928 "Expense Reports API"
         ExpenseAuditSubscribers: Codeunit "Expense Audit Subscribers";
         CurrencyLCYDisplay: Code[10];
         ReimbursementCurrencyCodeDisplay: Code[10];
+        ReimbursementCurrencyCodeSet: Boolean;
+        ExpenseUserSystemIdSet: Boolean;
         ExpenseUserSystemId: Guid;
         ExpenseReportCreatedLbl: Label 'Expense report created via API.', Locked = true;
         UnexpectedApprovalStatusErr: Label 'The expense report has an unexpected status after approval: %1.', Comment = '%1 = Expense report status';
@@ -331,17 +339,22 @@ page 6928 "Expense Reports API"
     begin
         CurrencyLCYDisplay := CurrencyHelper.GetCurrencyCodeForAPI('');
         ReimbursementCurrencyCodeDisplay := CurrencyHelper.GetCurrencyCodeForAPI(Rec."Reimbursement Currency Code");
+        ReimbursementCurrencyCodeSet := false;
         ExpenseUserSystemId := ExpenseUser.GetSystemIdByExpenseUserNo(Rec."Expense User No.");
+        ExpenseUserSystemIdSet := false;
     end;
 
     trigger OnNewRecord(Belowx: Boolean)
     begin
         ReimbursementCurrencyCodeDisplay := '';
+        ReimbursementCurrencyCodeSet := false;
+        ExpenseUserSystemIdSet := false;
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     begin
-        Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay);
+        if ReimbursementCurrencyCodeSet then
+            Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay);
         UpdateExpenseUserNoFromSystemId();
         if ExpenseAgentAPIValidation.IsCurrentUserExpenseAgent() then
             Rec.SetCalledFromExpenseAgent(true);
@@ -353,7 +366,8 @@ page 6928 "Expense Reports API"
 
     trigger OnModifyRecord(): Boolean
     begin
-        Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay);
+        if ReimbursementCurrencyCodeSet then
+            Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay);
         UpdateExpenseUserNoFromSystemId();
         exit(true);
     end;
@@ -363,6 +377,9 @@ page 6928 "Expense Reports API"
         ExpenseUser: Record "Expense User";
         NewExpenseUserNo: Code[20];
     begin
+        if not ExpenseUserSystemIdSet then
+            exit;
+
         NewExpenseUserNo := ExpenseUser.GetExpenseUserNoBySystemId(ExpenseUserSystemId);
         if (NewExpenseUserNo <> '') and (Rec."Expense User No." <> NewExpenseUserNo) then
             Rec."Expense User No." := NewExpenseUserNo;

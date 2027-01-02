@@ -32,6 +32,12 @@ page 99000818 "Prod. Order Components"
             repeater(Control1)
             {
                 ShowCaption = false;
+                field("Line No."; Rec."Line No.")
+                {
+                    ApplicationArea = Manufacturing;
+                    Editable = false;
+                    Visible = false;
+                }
                 field("Item No."; Rec."Item No.")
                 {
                     ApplicationArea = Manufacturing;

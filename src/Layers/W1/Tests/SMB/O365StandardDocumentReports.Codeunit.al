@@ -15,12 +15,16 @@ codeunit 138043 "O365 Standard Document Reports"
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
+        LibraryReportValidation: Codeunit "Library - Report Validation";
         RowNotFoundErr: Label 'Not found: %1 %2.', Locked = true;
         LibraryRandom: Codeunit "Library - Random";
         LibraryFiscalYear: Codeunit "Library - Fiscal Year";
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
         IsInitialized: Boolean;
         LineCommentTxt: Label 'Line Comment';
+        EstonianFormatRegionTok: Label 'et-EE', Locked = true;
+        InvoiceDiscountTok: Label 'Invoice Discount', Locked = true;
+        SubtotalTok: Label 'Subtotal', Locked = true;
 
     [Test]
     [HandlerFunctions('StandardSalesQuoteReqHandler')]
@@ -277,6 +281,75 @@ codeunit 138043 "O365 Standard Document Reports"
         VerifyPrintedPurchaseReport(PurchaseHeader."No.", ItemNo);
     end;
 
+    [Test]
+    [HandlerFunctions('StandardSalesInvoiceExcelReqHandler')]
+    procedure StandardSalesInvoiceRDLCShowsInvoiceDiscountForOtherFormatRegion()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666837] The RDLC layout of "Standard Sales - Invoice" prints the invoice discount when the document's format region differs from the user's region
+        Initialize();
+
+        // [GIVEN] The RDLC layout is selected for report "Standard Sales - Invoice"
+        SelectReportLayout(Report::"Standard Sales - Invoice", 'StandardSalesInvoice.rdlc');
+
+        // [GIVEN] Posted sales invoice in the Estonian format region with invoice discount 2,000 and VAT 2,000
+        CreateSalesDocumentWithFormatRegion(SalesHeader, SalesHeader."Document Type"::Invoice, 2000);
+
+        // [WHEN] Render the posted invoice
+        RenderPostedSalesInvoice(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [THEN] The invoice discount line is printed
+        VerifyInvoiceDiscountLinePrinted(true);
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardSalesInvoiceExcelReqHandler')]
+    procedure StandardSalesInvoiceRDLCHidesZeroInvoiceDiscountForOtherFormatRegion()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666837] The RDLC layout of "Standard Sales - Invoice" hides a zero invoice discount when the document's format region differs from the user's region
+        Initialize();
+
+        // [GIVEN] The RDLC layout is selected for report "Standard Sales - Invoice"
+        SelectReportLayout(Report::"Standard Sales - Invoice", 'StandardSalesInvoice.rdlc');
+
+        // [GIVEN] Posted sales invoice in the Estonian format region with no invoice discount and VAT 2,500
+        CreateSalesDocumentWithFormatRegion(SalesHeader, SalesHeader."Document Type"::Invoice, 0);
+
+        // [WHEN] Render the posted invoice
+        RenderPostedSalesInvoice(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [THEN] The invoice discount line is not printed
+        VerifyInvoiceDiscountLinePrinted(false);
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardSalesCrMemoExcelReqHandler')]
+    procedure StandardSalesCreditMemoRDLCShowsInvoiceDiscountForOtherFormatRegion()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666837] The RDLC layout of "Standard Sales - Credit Memo" prints the invoice discount when the document's format region differs from the user's region
+        Initialize();
+
+        // [GIVEN] The RDLC layout is selected for report "Standard Sales - Credit Memo"
+        SelectReportLayout(Report::"Standard Sales - Credit Memo", 'StandardSalesCreditMemo.rdlc');
+
+        // [GIVEN] Posted sales credit memo in the Estonian format region with invoice discount 2,000 and VAT 2,000
+        CreateSalesDocumentWithFormatRegion(SalesHeader, SalesHeader."Document Type"::"Credit Memo", 2000);
+
+        // [WHEN] Render the posted credit memo
+        RenderPostedSalesCreditMemo(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [THEN] The invoice discount line is printed
+        VerifyInvoiceDiscountLinePrinted(true);
+    end;
+
     local procedure Initialize()
     var
         CompanyInformation: Record "Company Information";
@@ -377,6 +450,70 @@ codeunit 138043 "O365 Standard Document Reports"
         SalesHeader.SetRecFilter();
     end;
 
+    local procedure SelectReportLayout(ReportID: Integer; LayoutName: Text[250])
+    var
+        ReportLayoutList: Record "Report Layout List";
+        TenantReportLayoutSelection: Record "Tenant Report Layout Selection";
+    begin
+        LibraryLowerPermissions.SetOutsideO365Scope();
+        ReportLayoutList.SetRange("Report ID", ReportID);
+        ReportLayoutList.SetRange(Name, LayoutName);
+        ReportLayoutList.FindFirst();
+
+        TenantReportLayoutSelection.SetRange("Report ID", ReportID);
+        TenantReportLayoutSelection.DeleteAll();
+        TenantReportLayoutSelection.Init();
+        TenantReportLayoutSelection."Report ID" := ReportID;
+        TenantReportLayoutSelection."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(TenantReportLayoutSelection."Company Name"));
+        TenantReportLayoutSelection."Layout Name" := ReportLayoutList.Name;
+        TenantReportLayoutSelection."App ID" := ReportLayoutList."Application ID";
+        TenantReportLayoutSelection.Insert(true);
+    end;
+
+    local procedure CreateSalesDocumentWithFormatRegion(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; InvoiceDiscountAmount: Decimal)
+    var
+        SalesLine: Record "Sales Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        LibraryInventory: Codeunit "Library - Inventory";
+        SalesCalcDiscountByType: Codeunit "Sales - Calc Discount By Type";
+    begin
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 25);
+        LibrarySales.CreateSalesHeader(
+          SalesHeader, DocumentType, LibrarySales.CreateCustomerWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
+        SalesHeader.Validate("Tax Area Code", '');  // Required for CA.
+        SalesHeader."Format Region" := EstonianFormatRegionTok;
+        SalesHeader.Modify(true);
+
+        LibrarySales.CreateSalesLine(
+          SalesLine, SalesHeader, SalesLine.Type::Item,
+          LibraryInventory.CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group"), 1);
+        SalesLine.Validate("Unit Price", 10000);
+        SalesLine.Modify(true);
+
+        SalesCalcDiscountByType.ApplyInvDiscBasedOnAmt(InvoiceDiscountAmount, SalesHeader);
+        SalesHeader.Find();
+    end;
+
+    local procedure RenderPostedSalesInvoice(DocumentNo: Code[20])
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+    begin
+        LibraryReportValidation.SetFileName(CreateGuid());
+        SalesInvoiceHeader.Get(DocumentNo);
+        SalesInvoiceHeader.SetRecFilter();
+        CommitAndRunReportOnPostedSalesInvoice(Report::"Standard Sales - Invoice", SalesInvoiceHeader);
+    end;
+
+    local procedure RenderPostedSalesCreditMemo(DocumentNo: Code[20])
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+    begin
+        LibraryReportValidation.SetFileName(CreateGuid());
+        SalesCrMemoHeader.Get(DocumentNo);
+        SalesCrMemoHeader.SetRecFilter();
+        CommitAndRunReportOnPostedSalesCreditMemo(Report::"Standard Sales - Credit Memo", SalesCrMemoHeader);
+    end;
+
     local procedure CommitAndRunReportOnSalesDocument(ReportNumber: Integer; var SalesHeader: Record "Sales Header")
     begin
         Commit(); // Necessary for running the report
@@ -448,6 +585,26 @@ codeunit 138043 "O365 Standard Document Reports"
     begin
         StandardPurchaseOrder.LogInteraction.SetValue(true);
         StandardPurchaseOrder.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
+    end;
+
+    [RequestPageHandler]
+    procedure StandardSalesInvoiceExcelReqHandler(var StandardSalesInvoice: TestRequestPage "Standard Sales - Invoice")
+    begin
+        StandardSalesInvoice.SaveAsExcel(LibraryReportValidation.GetFileName());
+    end;
+
+    [RequestPageHandler]
+    procedure StandardSalesCrMemoExcelReqHandler(var StandardSalesCreditMemo: TestRequestPage "Standard Sales - Credit Memo")
+    begin
+        StandardSalesCreditMemo.SaveAsExcel(LibraryReportValidation.GetFileName());
+    end;
+
+    local procedure VerifyInvoiceDiscountLinePrinted(ExpectedPrinted: Boolean)
+    begin
+        LibraryReportValidation.OpenExcelFile();
+        Assert.IsTrue(LibraryReportValidation.CheckIfValueExists(SubtotalTok), 'The totals section must be printed.');
+        Assert.AreEqual(
+          ExpectedPrinted, LibraryReportValidation.CheckIfValueExists(InvoiceDiscountTok), 'Unexpected visibility of the invoice discount line.');
     end;
 
     local procedure VerifyPrintedReport(DocumentNo: Code[20]; ItemNo: Code[20])

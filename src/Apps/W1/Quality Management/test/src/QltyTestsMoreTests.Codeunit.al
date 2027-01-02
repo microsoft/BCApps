@@ -23,13 +23,17 @@ using Microsoft.QualityManagement.Configuration.SourceConfiguration;
 using Microsoft.QualityManagement.Configuration.Template;
 using Microsoft.QualityManagement.Configuration.Template.Test;
 using Microsoft.QualityManagement.Document;
+using Microsoft.QualityManagement.RoleCenters;
 using Microsoft.QualityManagement.Setup;
 using Microsoft.QualityManagement.Utilities;
 using Microsoft.Sales.Document;
 using Microsoft.Test.QualityManagement.TestLibraries;
 using Microsoft.Warehouse.Document;
 using Microsoft.Warehouse.Ledger;
+using System.Environment;
+using System.Environment.Configuration;
 using System.Reflection;
+using System.TestLibraries.Environment.Configuration;
 using System.TestLibraries.Utilities;
 using System.Threading;
 
@@ -535,6 +539,54 @@ codeunit 139965 "Qlty. Tests - More Tests"
         // [WHEN] GetSetupVideoLink is called
         // [THEN] An empty string is returned
         LibraryAssert.AreEqual('', QltyInspectionUtility.GetSetupVideoLink(QltyManagementSetup), 'Setup video link should be empty');
+    end;
+
+    [Test]
+    procedure SignIn_ChecklistSetupStartedByOtherApp_NotMarkedAsDone()
+    var
+        ChecklistSetupTestLibrary: Codeunit "Checklist Setup Test Library";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665982] Quality Management adds its checklist tasks at sign-in without marking the company's checklist setup as done
+        Initialize();
+
+        // [GIVEN] Another app has started the checklist setup, and Quality Management has not added its tasks
+        StartChecklistSetupWithoutQualityManagementTasks();
+
+        // [WHEN] The user signs in
+        TriggerSignIn();
+
+        // [THEN] The Quality Management tasks are added
+        LibraryAssert.IsTrue(QualityTestsChecklistTaskExists(), 'The Quality Tests checklist task should be added at sign-in.');
+
+        // [THEN] The checklist setup is not marked as done, so other apps can still add their tasks
+        LibraryAssert.IsFalse(ChecklistSetupTestLibrary.IsChecklistSetupDone(), 'Quality Management should not mark the checklist setup as done.');
+    end;
+
+    [Test]
+    procedure SignIn_ChecklistSetupNotDone_QualityManagementTasksAddedOnce()
+    var
+        Checklist: Codeunit Checklist;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665982] Quality Management does not add its checklist tasks again at the next sign-in when the checklist setup is not done
+        Initialize();
+
+        // [GIVEN] Another app has started the checklist setup, and Quality Management has not added its tasks
+        StartChecklistSetupWithoutQualityManagementTasks();
+
+        // [GIVEN] Quality Management added its tasks at the first sign-in
+        TriggerSignIn();
+        LibraryAssert.IsTrue(QualityTestsChecklistTaskExists(), 'The Quality Tests checklist task should be added at the first sign-in.');
+
+        // [GIVEN] The Quality Tests task is removed from the checklist
+        Checklist.Delete("Guided Experience Type"::"Application Feature", ObjectType::Page, Page::"Qlty. Tests");
+
+        // [WHEN] The user signs in again
+        TriggerSignIn();
+
+        // [THEN] The removed task is not added again
+        LibraryAssert.IsFalse(QualityTestsChecklistTaskExists(), 'The Quality Tests checklist task should not be added again at the next sign-in.');
     end;
 
     [Test]
@@ -2564,6 +2616,42 @@ codeunit 139965 "Qlty. Tests - More Tests"
 
         LibraryERMCountryData.CreateVATData();
         IsInitialized := true;
+    end;
+
+    local procedure StartChecklistSetupWithoutQualityManagementTasks()
+    var
+        QltyManagementSetup: Record "Qlty. Management Setup";
+        Checklist: Codeunit Checklist;
+        ChecklistSetupTestLibrary: Codeunit "Checklist Setup Test Library";
+        ChecklistTestLibrary: Codeunit "Checklist Test Library";
+    begin
+        ChecklistTestLibrary.DeleteAll();
+        ChecklistSetupTestLibrary.DeleteAll();
+        Checklist.MarkChecklistSetupInProgress();
+
+        QltyInspectionUtility.EnsureSetupExists();
+        QltyManagementSetup.Get();
+        QltyManagementSetup."Guided Experience Registered" := false;
+        QltyManagementSetup."Checklist Items Registered" := false;
+        QltyManagementSetup.Modify();
+    end;
+
+    local procedure TriggerSignIn()
+    var
+        CompanyTriggers: Codeunit "Company Triggers";
+    begin
+        Commit(); // The isolated event OnCompanyOpenCompleted can't be raised in a write transaction
+        CompanyTriggers.OnCompanyOpenCompleted();
+    end;
+
+    local procedure QualityTestsChecklistTaskExists(): Boolean
+    var
+        AllProfile: Record "All Profile";
+        ChecklistTestLibrary: Codeunit "Checklist Test Library";
+    begin
+        AllProfile.SetRange("Role Center ID", Page::"Qlty. Manager Role Center");
+        AllProfile.FindFirst();
+        exit(ChecklistTestLibrary.ChecklistItemExists("Guided Experience Type"::"Application Feature", ObjectType::Page, Page::"Qlty. Tests", AllProfile."Profile ID"));
     end;
 
     [ModalPageHandler]

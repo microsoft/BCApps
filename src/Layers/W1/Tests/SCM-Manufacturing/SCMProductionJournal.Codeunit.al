@@ -14,6 +14,7 @@ using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Posting;
 using Microsoft.Inventory.Setup;
 using Microsoft.Inventory.Tracking;
+using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Family;
 using Microsoft.Manufacturing.Journal;
@@ -28,6 +29,7 @@ using Microsoft.Warehouse.Journal;
 using Microsoft.Warehouse.Request;
 using Microsoft.Warehouse.Setup;
 using Microsoft.Warehouse.Structure;
+using System.Reflection;
 using System.TestLibraries.Utilities;
 
 codeunit 137034 "SCM Production Journal"
@@ -82,6 +84,7 @@ codeunit 137034 "SCM Production Journal"
         ReservedQtyProdCompErr: Label 'Reserved quantity should match production order component expected quantity';
         ReservationEntryDueDateMissingErr: Label 'Reservation entry should not be created when due date is missing';
         ReservationEntryInsufficientStockErr: Label 'Reservation entry should not be created when stock is insufficient';
+        ControlPropertyErr: Label 'Wrong %2 property on page control %1.', Comment = '%1 - Control name, %2 - Property name';
 
     [Test]
     [HandlerFunctions('JournalReservePageHandler')]
@@ -2595,6 +2598,120 @@ codeunit 137034 "SCM Production Journal"
         end;
     end;
 
+    [Test]
+    procedure LineNoIsHiddenReadOnlyFieldOnProductionJournal()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        PageControlField: Record "Page Control Field";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665391] Line No. can be added through personalization on the Production Journal page.
+        Initialize();
+
+        // [GIVEN] The Production Journal page, which shows Item Journal Line records.
+        PageControlField.SetRange(PageNo, Page::"Production Journal");
+
+        // [WHEN] The page controls bound to the Line No. field are selected.
+        FilterJournalLineControls(PageControlField, ItemJournalLine.FieldNo("Line No."));
+
+        // [THEN] One hidden, read-only control is bound to Line No., so it can be added through personalization.
+        VerifyHiddenReadOnlyControl(PageControlField);
+    end;
+    [Test]
+    procedure LineNoIsHiddenReadOnlyFieldOnItemJournal()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        PageControlField: Record "Page Control Field";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665391] Line No. can be added through personalization on the Item Journal page.
+        Initialize();
+
+        // [GIVEN] The Item Journal page, which shows Item Journal Line records.
+        PageControlField.SetRange(PageNo, Page::"Item Journal");
+
+        // [WHEN] The page controls bound to the Line No. field are selected.
+        FilterJournalLineControls(PageControlField, ItemJournalLine.FieldNo("Line No."));
+
+        // [THEN] One hidden, read-only control is bound to Line No., so it can be added through personalization.
+        VerifyHiddenReadOnlyControl(PageControlField);
+    end;
+    [Test]
+    procedure LineNoIsHiddenReadOnlyFieldOnOutputJournal()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        PageControlField: Record "Page Control Field";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665391] Line No. can be added through personalization on the Output Journal page.
+        Initialize();
+
+        // [GIVEN] The Output Journal page, which shows Item Journal Line records.
+        PageControlField.SetRange(PageNo, Page::"Output Journal");
+
+        // [WHEN] The page controls bound to the Line No. field are selected.
+        FilterJournalLineControls(PageControlField, ItemJournalLine.FieldNo("Line No."));
+
+        // [THEN] One hidden, read-only control is bound to Line No., so it can be added through personalization.
+        VerifyHiddenReadOnlyControl(PageControlField);
+    end;
+    [Test]
+    procedure LineNoIsHiddenReadOnlyFieldOnConsumptionJournal()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        PageControlField: Record "Page Control Field";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665391] Line No. can be added through personalization on the Consumption Journal page.
+        Initialize();
+
+        // [GIVEN] The Consumption Journal page, which shows Item Journal Line records.
+        PageControlField.SetRange(PageNo, Page::"Consumption Journal");
+
+        // [WHEN] The page controls bound to the Line No. field are selected.
+        FilterJournalLineControls(PageControlField, ItemJournalLine.FieldNo("Line No."));
+
+        // [THEN] One hidden, read-only control is bound to Line No., so it can be added through personalization.
+        VerifyHiddenReadOnlyControl(PageControlField);
+    end;
+    [Test]
+    procedure LineNoIsHiddenReadOnlyFieldOnCapacityJournal()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        PageControlField: Record "Page Control Field";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665391] Line No. can be added through personalization on the Capacity Journal page.
+        Initialize();
+
+        // [GIVEN] The Capacity Journal page, which shows Item Journal Line records.
+        PageControlField.SetRange(PageNo, Page::"Capacity Journal");
+
+        // [WHEN] The page controls bound to the Line No. field are selected.
+        FilterJournalLineControls(PageControlField, ItemJournalLine.FieldNo("Line No."));
+
+        // [THEN] One hidden, read-only control is bound to Line No., so it can be added through personalization.
+        VerifyHiddenReadOnlyControl(PageControlField);
+    end;
+    [Test]
+    procedure OrderLineNoIsHiddenReadOnlyFieldOnProductionJournal()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        PageControlField: Record "Page Control Field";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665391] The existing Order Line No. field on the Production Journal page stays hidden and read-only.
+        Initialize();
+
+        // [GIVEN] The Production Journal page, which shows Item Journal Line records.
+        PageControlField.SetRange(PageNo, Page::"Production Journal");
+
+        // [WHEN] The page controls bound to the Order Line No. field are selected.
+        FilterJournalLineControls(PageControlField, ItemJournalLine.FieldNo("Order Line No."));
+
+        // [THEN] One hidden, read-only control is bound to Order Line No.
+        VerifyHiddenReadOnlyControl(PageControlField);
+    end;
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -2627,6 +2744,20 @@ codeunit 137034 "SCM Production Journal"
     begin
         LibrarySales.SetCreditWarningsToNoWarnings();
         LibrarySales.SetStockoutWarning(false);
+    end;
+
+    local procedure FilterJournalLineControls(var PageControlField: Record "Page Control Field"; BoundFieldNo: Integer)
+    begin
+        PageControlField.SetRange(TableNo, Database::"Item Journal Line");
+        PageControlField.SetRange(FieldNo, BoundFieldNo);
+    end;
+
+    local procedure VerifyHiddenReadOnlyControl(var PageControlField: Record "Page Control Field")
+    begin
+        Assert.RecordCount(PageControlField, 1);
+        PageControlField.FindFirst();
+        Assert.AreEqual('false', LowerCase(PageControlField.Visible), StrSubstNo(ControlPropertyErr, PageControlField.ControlName, 'Visible'));
+        Assert.AreEqual('false', LowerCase(PageControlField.Editable), StrSubstNo(ControlPropertyErr, PageControlField.ControlName, 'Editable'));
     end;
 
     local procedure CreateItem(var Item: Record Item; CostingMethod: Enum "Costing Method"; RoutingNo: Code[20]; ProductionBOMNo: Code[20]; ItemManufacturingPolicy: Enum "Manufacturing Policy")
