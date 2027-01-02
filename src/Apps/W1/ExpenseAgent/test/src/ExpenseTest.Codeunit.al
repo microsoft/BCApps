@@ -88,6 +88,7 @@ codeunit 148305 "Expense Test"
         ExistingApproverTxt: Label 'User "%1" already has user "%2" as an approver.', Comment = '%1, %2 = Expense User names';
         ApproverMustBeListedErr: Label 'The expense user who can approve must be listed in the Approver lookup.';
         NonApproverMustNotBeListedErr: Label 'The expense user who cannot approve must not be listed in the Approver lookup.';
+        EmployeeAlreadyParticipantErr: Label 'Employee %1 is already added as a participant to expense %2.', Comment = '%1 = Employee No., %2 = Expense No.';
 
     [Test]
     procedure NoCannotBeUpdatedInExpenseManuallyIfManualNosIsFalse()
@@ -6324,6 +6325,45 @@ codeunit 148305 "Expense Test"
 
         // [THEN] An error states that "U" already has "A" as an approver.
         Assert.ExpectedError(StrSubstNo(ExistingApproverTxt, ExpenseUser.Name, ApproverExpenseUser.Name));
+    end;
+
+    [Test]
+    procedure SameEmployeeCannotBeAddedTwiceAsExpenseParticipant()
+    var
+        Expense: Record Expense;
+        PostCode: Record "Post Code";
+        ExpenseParticipant: array[2] of Record "Expense Participant";
+        ExpenseRuleHeader: Record "Expense Rule Header";
+        ExpenseRuleCondition: Record "Expense Rule Condition";
+        RecordRef: RecordRef;
+        CurrencyCode: Code[10];
+        Amount: Decimal;
+    begin
+        // [SCENARIO 665176] Verify that the same employee cannot be added more than once as a participant to an expense.
+        Initialize();
+
+        // [GIVEN] Create Expense with Rule "Participants".
+        LibraryERM.CreatePostCode(PostCode);
+        CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), LibraryRandom.RandDec(10, 2), LibraryRandom.RandDec(10, 2));
+        Amount := LibraryRandom.RandIntInRange(100, 200);
+        CreateExpenseWithRule(
+            Expense, ExpenseRuleHeader, ExpenseRuleCondition, PostCode."Country/Region Code", PostCode.City, CurrencyCode, Amount, WorkDate(),
+            "Expense Detail Needed"::Participants, ExpenseRuleHeader."Justification Required"::" ", '', ExpenseRuleCondition."Condition Type"::"Max Amount", true, Amount);
+
+        // [GIVEN] Create Expense Participant for an employee.
+        LibraryExpense.CreateExpenseParticipant(ExpenseParticipant[1], Expense);
+
+        // [WHEN] Add a second participant with the same employee.
+        ExpenseParticipant[2].Init();
+        ExpenseParticipant[2].Validate("Expense No.", Expense."No.");
+        RecordRef.GetTable(ExpenseParticipant[2]);
+        ExpenseParticipant[2]."Line No." := LibraryUtility.GetNewLineNo(RecordRef, ExpenseParticipant[2].FieldNo("Line No."));
+        ExpenseParticipant[2].Validate("Participant Type", ExpenseParticipant[2]."Participant Type"::Employee);
+        asserterror ExpenseParticipant[2].Validate("Participant Employee No.", ExpenseParticipant[1]."Participant Employee No.");
+
+        // [THEN] An error is thrown.
+        Assert.ExpectedError(
+            StrSubstNo(EmployeeAlreadyParticipantErr, ExpenseParticipant[1]."Participant Employee No.", Expense."No."));
     end;
 
     local procedure Initialize()

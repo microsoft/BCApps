@@ -77,6 +77,8 @@ table 6904 "Expense Participant"
                 if Rec."Participant Employee No." <> '' then
                     Rec.TestField("Participant Type", Rec."Participant Type"::Employee);
 
+                CheckEmployeeNotAlreadyParticipant();
+
                 if Rec."Participant Employee No." <> xRec."Participant Employee No." then
                     ClearParticipantsInformation();
 
@@ -162,6 +164,22 @@ table 6904 "Expense Participant"
     var
         Expense: Record Expense;
         ExpenseHelper: Codeunit "Expense Currency";
+        EmployeeAlreadyParticipantErr: Label 'Employee %1 is already added as a participant to expense %2.', Comment = '%1 = Employee No., %2 = Expense No.';
+
+    local procedure CheckEmployeeNotAlreadyParticipant()
+    var
+        ExpenseParticipant: Record "Expense Participant";
+    begin
+        if Rec."Participant Employee No." = '' then
+            exit;
+
+        ExpenseParticipant.SetRange("Expense No.", Rec."Expense No.");
+        ExpenseParticipant.SetRange("Participant Type", ExpenseParticipant."Participant Type"::Employee);
+        ExpenseParticipant.SetRange("Participant Employee No.", Rec."Participant Employee No.");
+        ExpenseParticipant.SetFilter("Line No.", '<>%1', Rec."Line No.");
+        if not ExpenseParticipant.IsEmpty() then
+            Error(EmployeeAlreadyParticipantErr, Rec."Participant Employee No.", Rec."Expense No.");
+    end;
 
     local procedure UpdateExpenseInformation(ExpenseNo: Code[20])
     begin
