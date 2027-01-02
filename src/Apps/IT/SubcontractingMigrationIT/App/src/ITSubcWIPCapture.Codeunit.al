@@ -1055,7 +1055,9 @@ codeunit 149952 "IT Subc. WIP Capture"
     internal procedure HasLegacyPurchaseEvidence(Archive: Record "Purchase Line Archive"; var TempInventorySource: Record "Item Ledger Entry" temporary; var TempShipmentSource: Record "Transfer Shipment Line" temporary; var TempTransferSource: Record "Transfer Line" temporary): Boolean
     var
         Source: Record "Purchase Line";
+        ArchivedHeader: Record "Purchase Header Archive";
     begin
+        Source."Document Type" := Archive."Document Type";
         Source."Document No." := Archive."Document No.";
         Source."Line No." := Archive."Line No.";
         Source."Prod. Order No." := Archive."Prod. Order No.";
@@ -1071,7 +1073,22 @@ codeunit 149952 "IT Subc. WIP Capture"
         Source."UoM for Pricelist" := Archive."UoM for Pricelist";
         Source."Base UM Qty/Pricelist UM Qty" := Archive."Base UM Qty/Pricelist UM Qty";
         Source."Pricelist UM Qty/Base UM Qty" := Archive."Pricelist UM Qty/Base UM Qty";
-        exit(HasLegacyLineOrMovementEvidence(Source, TempInventorySource, TempShipmentSource, TempTransferSource));
+        Source."Buy-from Vendor No." := Archive."Buy-from Vendor No.";
+        if HasLegacyLineOrMovementEvidence(Source, TempInventorySource, TempShipmentSource, TempTransferSource) then
+            exit(true);
+
+        // A live header can belong to a later occurrence of the same order.
+        if (Archive."Document Type" <> Archive."Document Type"::Order) or (Archive.Type <> Archive.Type::Item) or
+           (Archive."Quantity Received" <> 0) or (Archive."Outstanding Quantity" = 0) or
+           (Archive."Subc. Purchase Line Type" <> Archive."Subc. Purchase Line Type"::None) or Archive."Transfer WIP Item"
+        then
+            exit(false);
+        if not ArchivedHeader.Get(Archive."Document Type", Archive."Document No.", Archive."Doc. No. Occurrence", Archive."Version No.") then
+            exit(false);
+        if ArchivedHeader."Subcontracting Location Code" = '' then
+            exit(false);
+        AssertRoutingCostOperation(Source, ArchivedHeader."Buy-from Vendor No.", Format(Archive.RecordId), true);
+        exit(true);
     end;
 
     internal procedure HasLegacyPurchaseEvidence(Source: Record "Purchase Line"; var TempInventorySource: Record "Item Ledger Entry" temporary; var TempShipmentSource: Record "Transfer Shipment Line" temporary; var TempTransferSource: Record "Transfer Line" temporary): Boolean
@@ -1084,9 +1101,6 @@ codeunit 149952 "IT Subc. WIP Capture"
     local procedure IsUnpostedLegacyOperation(Source: Record "Purchase Line"): Boolean
     var
         Header: Record "Purchase Header";
-        ProductionLine: Record "Prod. Order Line";
-        Routing: Record "Prod. Order Routing Line";
-        WorkCenter: Record "Work Center";
     begin
         // Routing-cost orders can have neutral price ratios. Never use a live header to claim an archive or posted history.
         if (Source."Document Type" <> Source."Document Type"::Order) or (Source.Type <> Source.Type::Item) or
@@ -1099,20 +1113,33 @@ codeunit 149952 "IT Subc. WIP Capture"
         if Header."Subcontracting Location Code" = '' then
             exit(false);
 
-        if not ProductionLine.Get(ProductionLine.Status::Released, Source."Prod. Order No.", Source."Prod. Order Line No.") then
-            Error(ClassificationErr, Source.RecordId);
+        AssertRoutingCostOperation(Source, Header."Buy-from Vendor No.", Format(Source.RecordId), false);
+        exit(true);
+    end;
+
+    local procedure AssertRoutingCostOperation(Source: Record "Purchase Line"; VendorNo: Code[20]; OriginalKey: Text; Archived: Boolean)
+    var
+        ProductionLine: Record "Prod. Order Line";
+        Routing: Record "Prod. Order Routing Line";
+        WorkCenter: Record "Work Center";
+    begin
+        if not ProductionLine.Get(ProductionLine.Status::Released, Source."Prod. Order No.", Source."Prod. Order Line No.") then begin
+            if not Archived then
+                Error(ClassificationErr, OriginalKey);
+            if not ProductionLine.Get(ProductionLine.Status::Finished, Source."Prod. Order No.", Source."Prod. Order Line No.") then
+                Error(ClassificationErr, OriginalKey);
+        end;
         if not Routing.Get(ProductionLine.Status, Source."Prod. Order No.", Source."Routing Reference No.", Source."Routing No.", Source."Operation No.") then
-            Error(ClassificationErr, Source.RecordId);
+            Error(ClassificationErr, OriginalKey);
         if not WorkCenter.Get(Source."Work Center No.") then
-            Error(ClassificationErr, Source.RecordId);
+            Error(ClassificationErr, OriginalKey);
         if (ProductionLine."Item No." <> Source."No.") or (ProductionLine."Variant Code" <> Source."Variant Code") or
            (ProductionLine."Routing No." <> Source."Routing No.") or (ProductionLine."Routing Reference No." <> Source."Routing Reference No.") or
            (Routing.Type <> Routing.Type::"Work Center") or (Routing."No." <> WorkCenter."No.") or Routing."WIP Item" or
            (WorkCenter."Subcontractor No." = '') or (WorkCenter."Subcontractor No." <> Source."Buy-from Vendor No.") or
-           (Header."Buy-from Vendor No." <> Source."Buy-from Vendor No.")
+           (VendorNo <> Source."Buy-from Vendor No.")
         then
-            Error(ClassificationErr, Source.RecordId);
-        exit(true);
+            Error(ClassificationErr, OriginalKey);
     end;
 
     local procedure HasLegacyLineOrMovementEvidence(Source: Record "Purchase Line"; var TempInventorySource: Record "Item Ledger Entry" temporary; var TempShipmentSource: Record "Transfer Shipment Line" temporary; var TempTransferSource: Record "Transfer Line" temporary): Boolean
@@ -1125,15 +1152,6 @@ codeunit 149952 "IT Subc. WIP Capture"
            ((Source."Base UM Qty/Pricelist UM Qty" <> 0) and (Source."Base UM Qty/Pricelist UM Qty" <> 1)) or
            ((Source."Pricelist UM Qty/Base UM Qty" <> 0) and (Source."Pricelist UM Qty/Base UM Qty" <> 1))
         then
-            exit(true);
-        TempInventory.Copy(TempInventorySource, true);
-        TempInventory.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
-        TempInventory.SetRange("Subcontr. Purch. Order Line", Source."Line No.");
-        TempInventory.SetRange("Prod. Order No.", Source."Prod. Order No.");
-        TempInventory.SetRange("Prod. Order Line No.", Source."Prod. Order Line No.");
-        TempInventory.SetRange("Item No.", Source."No.");
-        TempInventory.SetRange("Variant Code", Source."Variant Code");
-        if not TempInventory.IsEmpty() then
             exit(true);
         TempShipment.Copy(TempShipmentSource, true);
         TempShipment.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
@@ -1159,7 +1177,52 @@ codeunit 149952 "IT Subc. WIP Capture"
         TempTransfer.SetRange("Item No.", Source."No.");
         TempTransfer.SetRange("Variant Code", Source."Variant Code");
         TempTransfer.SetRange("Work Center No.", Source."Work Center No.");
-        exit(not TempTransfer.IsEmpty());
+        if not TempTransfer.IsEmpty() then
+            exit(true);
+
+        // Inventory has no legacy operation key. Use it only when all matching versions agree.
+        TempInventory.Copy(TempInventorySource, true);
+        TempInventory.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
+        TempInventory.SetRange("Subcontr. Purch. Order Line", Source."Line No.");
+        TempInventory.SetRange("Prod. Order No.", Source."Prod. Order No.");
+        TempInventory.SetRange("Prod. Order Line No.", Source."Prod. Order Line No.");
+        TempInventory.SetRange("Item No.", Source."No.");
+        TempInventory.SetRange("Variant Code", Source."Variant Code");
+        if TempInventory.IsEmpty() then
+            exit(false);
+        AssertUniqueInventoryOperation(Source);
+        exit(true);
+    end;
+
+    local procedure AssertUniqueInventoryOperation(Source: Record "Purchase Line")
+    var
+        CurrentLine: Record "Purchase Line";
+        Archive: Record "Purchase Line Archive";
+    begin
+        if CurrentLine.Get(Source."Document Type", Source."Document No.", Source."Line No.") then
+            if (CurrentLine."Prod. Order No." = Source."Prod. Order No.") and (CurrentLine."Prod. Order Line No." = Source."Prod. Order Line No.") and
+               (CurrentLine."No." = Source."No.") and (CurrentLine."Variant Code" = Source."Variant Code") and
+               ((CurrentLine."Routing No." <> Source."Routing No.") or (CurrentLine."Routing Reference No." <> Source."Routing Reference No.") or
+                (CurrentLine."Operation No." <> Source."Operation No.") or (CurrentLine."Work Center No." <> Source."Work Center No.") or
+                (CurrentLine."Buy-from Vendor No." <> Source."Buy-from Vendor No."))
+            then
+                Error(ClassificationErr, CurrentLine.RecordId);
+
+        Archive.SetRange("Document Type", Source."Document Type");
+        Archive.SetRange("Document No.", Source."Document No.");
+        Archive.SetRange("Line No.", Source."Line No.");
+        Archive.SetRange("Prod. Order No.", Source."Prod. Order No.");
+        Archive.SetRange("Prod. Order Line No.", Source."Prod. Order Line No.");
+        Archive.SetRange("No.", Source."No.");
+        Archive.SetRange("Variant Code", Source."Variant Code");
+        if Archive.FindSet() then
+            repeat
+                if (Archive."Routing No." <> Source."Routing No.") or (Archive."Routing Reference No." <> Source."Routing Reference No.") or
+                   (Archive."Operation No." <> Source."Operation No.") or (Archive."Work Center No." <> Source."Work Center No.") or
+                   (Archive."Buy-from Vendor No." <> Source."Buy-from Vendor No.")
+                then
+                    Error(ClassificationErr, Archive.RecordId);
+            until Archive.Next() = 0;
     end;
 
     local procedure HasArchiveConflict(Source: Record "Purchase Line"; Receipt: Record "Purch. Rcpt. Line"): Boolean

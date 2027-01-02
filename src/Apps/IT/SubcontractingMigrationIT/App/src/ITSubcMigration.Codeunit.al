@@ -2614,32 +2614,37 @@ codeunit 149951 "IT Subc. Migration"
         ReservationEntry: Record "Reservation Entry";
         NativeWIPEntry: Record "Subcontractor WIP Ledger Entry";
     begin
-        // Inventory cost FlowFields depend on these backing rows; no mapping owns them.
-        if ValueEntry.FindSet() then
-            repeat
-                TempOriginalValueEntry := ValueEntry;
-                TempOriginalValueEntry.Insert(false, true);
-                RegisterPreservedFields(ValueEntry);
-            until ValueEntry.Next() = 0;
-        if ReservationEntry.FindSet() then
-            repeat
-                TempOriginalReservation := ReservationEntry;
-                TempOriginalReservation.Insert(false, true);
-                RegisterPreservedFields(ReservationEntry);
-            until ReservationEntry.Next() = 0;
-        if NativeWIPEntry.FindSet() then
-            repeat
-                TempOriginalNativeWIP := NativeWIPEntry;
-                TempOriginalNativeWIP.Insert(false, true);
-                RegisterPreservedFields(NativeWIPEntry);
-            until NativeWIPEntry.Next() = 0;
+        // No migration phase writes these tables. A delete changes the count; any insert or
+        // update gets a newer row version, even if it replaces a deleted row with the same key.
+        ValueEntryCount := ValueEntry.Count();
+        ReservationCount := ReservationEntry.Count();
+        NativeWIPCount := NativeWIPEntry.Count();
+        // Read the watermark after the counts have flushed any buffered inserts from the caller.
+        ProtectedRowVersion := Database.LastUsedRowVersion();
     end;
 
     local procedure VerifyProtectedLedgerState()
+    var
+        ValueEntry: Record "Value Entry";
+        ReservationEntry: Record "Reservation Entry";
+        NativeWIPEntry: Record "Subcontractor WIP Ledger Entry";
     begin
-        VerifyExpectedRecords(TempOriginalValueEntry, 0);
-        VerifyExpectedRecords(TempOriginalReservation, 0);
-        VerifyExpectedRecords(TempOriginalNativeWIP, 0);
+        if ValueEntry.Count() <> ValueEntryCount then
+            Error(MigrationVerificationFailedErr, ValueEntry.TableCaption(), ValueEntryCount, ValueEntry.Count());
+        if ReservationEntry.Count() <> ReservationCount then
+            Error(MigrationVerificationFailedErr, ReservationEntry.TableCaption(), ReservationCount, ReservationEntry.Count());
+        if NativeWIPEntry.Count() <> NativeWIPCount then
+            Error(MigrationVerificationFailedErr, NativeWIPEntry.TableCaption(), NativeWIPCount, NativeWIPEntry.Count());
+
+        ValueEntry.SetFilter(SystemRowVersion, '>%1', ProtectedRowVersion);
+        if ValueEntry.FindFirst() then
+            Error(SnapshotMismatchErr, ValueEntry.RecordId, ValueEntry.FieldCaption(SystemRowVersion), PreservedTok);
+        ReservationEntry.SetFilter(SystemRowVersion, '>%1', ProtectedRowVersion);
+        if ReservationEntry.FindFirst() then
+            Error(SnapshotMismatchErr, ReservationEntry.RecordId, ReservationEntry.FieldCaption(SystemRowVersion), PreservedTok);
+        NativeWIPEntry.SetFilter(SystemRowVersion, '>%1', ProtectedRowVersion);
+        if NativeWIPEntry.FindFirst() then
+            Error(SnapshotMismatchErr, NativeWIPEntry.RecordId, NativeWIPEntry.FieldCaption(SystemRowVersion), PreservedTok);
     end;
 
     local procedure CapturePriceExpectation(LegacyPrice: Record "Subcontractor Prices")
@@ -3245,12 +3250,10 @@ codeunit 149951 "IT Subc. Migration"
 
     local procedure ClearMigrationExpectations()
     begin
-        TempOriginalValueEntry.Reset();
-        TempOriginalValueEntry.DeleteAll();
-        TempOriginalReservation.Reset();
-        TempOriginalReservation.DeleteAll();
-        TempOriginalNativeWIP.Reset();
-        TempOriginalNativeWIP.DeleteAll();
+        Clear(ProtectedRowVersion);
+        Clear(ValueEntryCount);
+        Clear(ReservationCount);
+        Clear(NativeWIPCount);
         Clear(PriceCustomFieldKeys);
         TempOriginalJournal.Reset();
         TempOriginalJournal.DeleteAll();
@@ -3412,9 +3415,6 @@ codeunit 149951 "IT Subc. Migration"
     end;
 
     var
-        TempOriginalValueEntry: Record "Value Entry" temporary;
-        TempOriginalReservation: Record "Reservation Entry" temporary;
-        TempOriginalNativeWIP: Record "Subcontractor WIP Ledger Entry" temporary;
         TempOriginalShipment: Record "Transfer Shipment Line" temporary;
         TempExpectedShipment: Record "Transfer Shipment Line" temporary;
         TempOriginalReceipt: Record "Transfer Receipt Line" temporary;
@@ -3465,6 +3465,10 @@ codeunit 149951 "IT Subc. Migration"
         WIPCapturePhaseLbl: Label 'Assessing original WIP evidence';
         WIPPersistencePhaseLbl: Label 'Persisting original WIP evidence';
         WIPCaptureEntityLbl: Label 'WIP assessment';
+        ProtectedRowVersion: BigInteger;
+        ValueEntryCount: Integer;
+        ReservationCount: Integer;
+        NativeWIPCount: Integer;
         FieldDispositions: Dictionary of [Text, Text];
         PriceCustomFieldKeys: Dictionary of [Text, Boolean];
         TransientCounts: Dictionary of [Text, Integer];
