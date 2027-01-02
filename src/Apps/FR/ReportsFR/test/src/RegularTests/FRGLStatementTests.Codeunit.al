@@ -9,6 +9,10 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.GeneralLedger.Review;
 using System.IO;
+#if not CLEAN30
+using System.TestLibraries.Upgrade;
+#endif
+using System.TestLibraries.Utilities;
 using System.Utilities;
 
 codeunit 148011 "FR GL Statement Tests"
@@ -20,8 +24,10 @@ codeunit 148011 "FR GL Statement Tests"
         Statement: Report "G/L Account Statement FR";
         Assert: Codeunit Assert;
         LibraryERM: Codeunit "Library - ERM";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
 #if not CLEAN30
         FeatureState: Codeunit "Library - Reports FR";
+        UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
 #endif
         Dataset: XmlDocument;
 
@@ -114,12 +120,16 @@ codeunit 148011 "FR GL Statement Tests"
     end;
 
     [Test]
+    [HandlerFunctions('StatementAccountFilterHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure BalancesResetAndIncludedTotalsReconcile()
     var
         FirstAccount: Record "G/L Account";
         SecondAccount: Record "G/L Account";
-        SelectedAccounts: Record "G/L Account";
+        Data: Codeunit "Temp Blob";
+        Parameters: Text;
+        Output: OutStream;
+        Input: InStream;
         FirstDebitEntry: Integer;
         FirstCreditEntry: Integer;
         SecondDebitEntry: Integer;
@@ -138,10 +148,14 @@ codeunit 148011 "FR GL Statement Tests"
         SecondDebitEntry := CreateEntry(SecondAccount."No.", 20260115D, 20, 0, '', 0D, 0D);
         SecondCreditEntry := CreateEntry(SecondAccount."No.", 20260116D, 0, 50, '', 0D, 0D);
         ExcludedEntry := CreateEntry(SecondAccount."No.", 20260201D, 500, 0, '', 0D, 0D);
-        SelectedAccounts.SetFilter("No.", '%1|%2', FirstAccount."No.", SecondAccount."No.");
+        LibraryVariableStorage.Enqueue(StrSubstNo('%1|%2', FirstAccount."No.", SecondAccount."No."));
 
         // [WHEN] Both accounts are reported as of January.
-        LoadDataset(SelectedAccounts, 0, 0, 20260131D);
+        Parameters := Report.RunRequestPage(Report::"G/L Account Statement FR");
+        Data.CreateOutStream(Output);
+        Report.SaveAs(Report::"G/L Account Statement FR", Parameters, ReportFormat::Xml, Output);
+        Data.CreateInStream(Input);
+        XmlDocument.ReadFrom(Input, Dataset);
 
         // [THEN] Running balances are independent and included movements reconcile.
         VerifyRunningBalance(FirstDebitEntry, 100);
@@ -154,6 +168,7 @@ codeunit 148011 "FR GL Statement Tests"
         VerifyFinalTotal('TotalDebit', 120);
         VerifyFinalTotal('TotalCredit', 90);
         VerifyFinalTotal('TotalBalance', 30);
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
@@ -220,6 +235,53 @@ codeunit 148011 "FR GL Statement Tests"
         Rendered.VerifyRenderedNumber(TempCells, 60);
         Rendered.SaveArtifact('653672-Statement.xlsx', Data);
     end;
+
+#if not CLEAN30
+#pragma warning disable AL0432
+    [Test]
+    [HandlerFunctions('ReviewedStatementParameters')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure LegacyReviewedTotalsExcludeHiddenEntries()
+    var
+        FirstAccount: Record "G/L Account";
+        SecondAccount: Record "G/L Account";
+        Accounts: Record "G/L Account";
+        Data: Codeunit "Temp Blob";
+        AccountRef: RecordRef;
+        Parameters: Text;
+        Output: OutStream;
+        Input: InStream;
+        HiddenEntryNo: Integer;
+        VisibleEntryNo: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The original statement totals only the entries shown by the review filter.
+        Initialize();
+
+        // [GIVEN] An unreviewed debit on A comes before a reviewed credit on B.
+        UpgradeTagLibrary.DeleteUpgradeTag(FeatureState.GetUpgradeTag(), CopyStr(CompanyName(), 1, 30));
+        FeatureState.SetFeatureEnabled(false);
+        LibraryERM.CreateGLAccount(FirstAccount);
+        LibraryERM.CreateGLAccount(SecondAccount);
+        Accounts.SetFilter("No.", '%1|%2', FirstAccount."No.", SecondAccount."No.");
+        Accounts.FindFirst();
+        HiddenEntryNo := CreateEntry(Accounts."No.", 20260115D, 100, 0, '', 0D, 0D);
+        Accounts.FindLast();
+        VisibleEntryNo := CreateEntry(Accounts."No.", 20260116D, 0, 40, '', 0D, 20260117D);
+        AccountRef.GetTable(Accounts);
+
+        // [WHEN] The original report is run for reviewed entries only.
+        Parameters := Report.RunRequestPage(Report::"G/L Account Statement");
+        Data.CreateOutStream(Output);
+        Report.SaveAs(Report::"G/L Account Statement", Parameters, ReportFormat::Xml, Output, AccountRef);
+        Data.CreateInStream(Input);
+        XmlDocument.ReadFrom(Input, Dataset);
+
+        // [THEN] The hidden debit contributes nothing to the displayed totals.
+        VerifyReviewedStatementTotals(HiddenEntryNo, VisibleEntryNo);
+    end;
+#pragma warning restore AL0432
+#endif
 
     local procedure Initialize()
     var
@@ -304,6 +366,19 @@ codeunit 148011 "FR GL Statement Tests"
             end;
     end;
 
+#if not CLEAN30
+    local procedure VerifyReviewedStatementTotals(HiddenEntryNo: Integer; VisibleEntryNo: Integer)
+    begin
+        VerifyEntryPresence(HiddenEntryNo, false);
+        VerifyEntryPresence(VisibleEntryNo, true);
+        Assert.AreEqual(0, SumDetailValues('DebitAmount_GLEntry'), 'The statement must have no visible debit.');
+        Assert.AreEqual(40, SumDetailValues('CreditAmount_GLEntry'), 'The reviewed credit must be visible.');
+        VerifyFinalTotal('TotalDebit', 0);
+        VerifyFinalTotal('TotalCredit', 40);
+        VerifyFinalTotal('TotalBalance', -40);
+    end;
+#endif
+
     local procedure VerifyRunningBalance(EntryNo: Integer; ExpectedBalance: Decimal)
     var
         EntryNode: XmlNode;
@@ -364,4 +439,27 @@ codeunit 148011 "FR GL Statement Tests"
     begin
         Evaluate(Value, ValueNode.AsXmlElement().InnerText(), 9);
     end;
+
+    [RequestPageHandler]
+    procedure StatementAccountFilterHandler(var RequestPage: TestRequestPage "G/L Account Statement FR")
+    begin
+        RequestPage."G/L Account".SetFilter("No.", LibraryVariableStorage.DequeueText());
+        RequestPage.EvaluationDate.SetValue(20260131D);
+        RequestPage.GLEntries.SetValue('All');
+        RequestPage.GLEntriesReviewStatus.SetValue('All');
+        RequestPage.OK().Invoke();
+    end;
+
+#if not CLEAN30
+#pragma warning disable AL0432
+    [RequestPageHandler]
+    procedure ReviewedStatementParameters(var RequestPage: TestRequestPage "G/L Account Statement")
+    begin
+        RequestPage.EvaluationDate.SetValue(20260131D);
+        RequestPage.GLEntries.SetValue('All');
+        RequestPage.GLEntriesReviewStatus.SetValue('Reviewed');
+        RequestPage.OK().Invoke();
+    end;
+#pragma warning restore AL0432
+#endif
 }

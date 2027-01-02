@@ -7,10 +7,8 @@ namespace Microsoft.Bank.Reports;
 using Microsoft.Finance.FinancialReports;
 using Microsoft.Finance.GeneralLedger.Reports;
 using Microsoft.Foundation.Reporting;
-#if not CLEAN30
 using Microsoft.Purchases.Reports;
 using Microsoft.Sales.Reports;
-#endif
 
 codeunit 10836 "Substitute Report FR"
 {
@@ -22,6 +20,8 @@ codeunit 10836 "Substitute Report FR"
 #pragma warning disable AL0432
         FRTrialBalanceReports: Codeunit "Reports FR";
 #pragma warning restore AL0432
+        Replacements: Dictionary of [Integer, Integer];
+        ReplacementId: Integer;
 #endif
     begin
         if FinancialScheduleMgt.IsEnabled() then
@@ -38,39 +38,32 @@ codeunit 10836 "Substitute Report FR"
                     end;
             end;
 #if not CLEAN30
+        if not (ReportId in [10800 .. 10815]) then
+            exit;
         if not FRTrialBalanceReports.IsEnabled() then
             exit;
 
-#pragma warning disable AL0432
-        case ReportId of
-            Report::"Customer Detail Trial Balance":
-                NewReportId := Report::"Cust. Detail Trial Balance";
-            Report::"Vendor Trial Balance FR":
-                NewReportId := Report::"Vendor Trial Balance";
-            Report::"Customer Trial Balance FR":
-                NewReportId := Report::"Customer Trial Balance";
-            Report::"Vendor Detail Trial Balance FR":
-                NewReportId := Report::"Vendor Detail Trial Balance";
-            Report::"G/L Trial Balance":
-                NewReportId := Report::"G/L Trial Balance FR";
-            Report::"G/L Detail Trial Balance":
-                NewReportId := Report::"G/L Detail Trial Balance FR";
-            Report::"Bank Account Trial Balance":
-                NewReportId := Report::"Bank Acc. Trial Balance";
-            Report::"Bank Account Journal":
-                NewReportId := Report::"Bank Account Journal FR";
-            Report::"Customer Journal":
-                NewReportId := Report::"Customer Journal FR";
-            Report::"G/L Journal":
-                NewReportId := Report::"G/L Journal FR";
-            Report::"Vendor Journal":
-                NewReportId := Report::"Vendor Journal FR";
-            Report::Journals:
-                NewReportId := Report::"Journals FR";
-            Report::"Bank Acc. Detail Trial Balance":
-                NewReportId := Report::"Bank Acc. Det. Trial Balance";
-        end;
-#pragma warning restore AL0432
+        Replacements := GetTrialBalanceAndJournalReplacements();
+        if Replacements.Get(ReportId, ReplacementId) then
+            NewReportId := ReplacementId;
 #endif
+    end;
+
+    internal procedure GetTrialBalanceAndJournalReplacements() Replacements: Dictionary of [Integer, Integer]
+    begin
+        // Layouts and saved requests still refer to these IDs after the legacy reports are removed.
+        Replacements.Add(10800, Report::"G/L Journal FR");
+        Replacements.Add(10801, Report::"Journals FR");
+        Replacements.Add(10803, Report::"G/L Trial Balance FR");
+        Replacements.Add(10804, Report::"G/L Detail Trial Balance FR");
+        Replacements.Add(10805, Report::"Customer Trial Balance");
+        Replacements.Add(10806, Report::"Cust. Detail Trial Balance");
+        Replacements.Add(10807, Report::"Vendor Trial Balance");
+        Replacements.Add(10808, Report::"Vendor Detail Trial Balance");
+        Replacements.Add(10809, Report::"Bank Acc. Trial Balance");
+        Replacements.Add(10810, Report::"Bank Acc. Det. Trial Balance");
+        Replacements.Add(10813, Report::"Customer Journal FR");
+        Replacements.Add(10814, Report::"Vendor Journal FR");
+        Replacements.Add(10815, Report::"Bank Account Journal FR");
     end;
 }

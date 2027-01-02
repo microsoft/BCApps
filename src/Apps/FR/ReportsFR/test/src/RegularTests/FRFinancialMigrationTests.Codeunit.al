@@ -29,6 +29,7 @@ codeunit 148013 "FR Financial Migration Tests"
         UpgradeTag: Codeunit "Upgrade Tag";
         LibraryDimension: Codeunit "Library - Dimension";
         LibraryERM: Codeunit "Library - ERM";
+        LibraryRapidStart: Codeunit "Library - Rapid Start";
         StoredFieldPreservationErr: Label 'Stored field %1 must survive migration.', Comment = '%1 = stored field number';
         FixtureCompanyTok: Label '653672 Migration Source', Locked = true;
 
@@ -306,6 +307,74 @@ codeunit 148013 "FR Financial Migration Tests"
         ConfigLine.FindFirst();
         Assert.AreEqual(Database::"FR Financial Schedule Name", ConfigLine."Table ID", 'Worksheet table references must be mapped.');
         Assert.AreEqual(Page::"FR Financial Schedule Names", ConfigLine."Page ID", 'Worksheet page references must be mapped.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [CommitBehavior(CommitBehavior::Ignore)]
+    procedure ReimportLegacyWorkbookAfterScheduleMigration()
+    var
+        LegacyName: Record "FR Acc. Schedule Name";
+        LegacyLine: Record "FR Acc. Schedule Line";
+        Package: Record "Config. Package";
+        PackageTable: Record "Config. Package Table";
+        ExcelExchange: Codeunit "Config. Excel Exchange";
+        Workbook: Codeunit "Temp Blob";
+        Imported: Boolean;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] An Excel file exported before migration still imports into its original package.
+        Initialize();
+
+        // [GIVEN] Package P was exported with the legacy schedule header and its line.
+        CreateLegacySchedule(LegacyName, LegacyLine);
+        LibraryRapidStart.CreatePackage(Package);
+        LibraryRapidStart.CreatePackageTable(PackageTable, Package.Code, Database::"FR Acc. Schedule Name");
+        LibraryRapidStart.CreatePackageTable(PackageTable, Package.Code, Database::"FR Acc. Schedule Line");
+        ExportScheduleWorkbook(PackageTable, Workbook);
+        Migration.Migrate();
+        PackageTable.Get(Package.Code, Database::"FR Financial Schedule Name");
+        ExcelExchange.SetHideDialog(true);
+
+        // [WHEN] The original workbook is imported into P after migration.
+        Imported := ExcelExchange.ImportExcel(Workbook);
+
+        // [THEN] P contains both replacement tables and the original schedule data.
+        VerifyReimportedSchedule(Imported, Package.Code, LegacyName, LegacyLine);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [CommitBehavior(CommitBehavior::Ignore)]
+    procedure CurrentWorkbookImportsOnlySelectedScheduleTable()
+    var
+        LegacyName: Record "FR Acc. Schedule Name";
+        LegacyLine: Record "FR Acc. Schedule Line";
+        Package: Record "Config. Package";
+        PackageTable: Record "Config. Package Table";
+        ExcelExchange: Codeunit "Config. Excel Exchange";
+        Workbook: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A workbook using current table IDs imports only the selected worksheet.
+        Initialize();
+
+        // [GIVEN] Package P contains both current tables, but only the line worksheet is selected.
+        CreateLegacySchedule(LegacyName, LegacyLine);
+        Migration.Migrate();
+        LibraryRapidStart.CreatePackage(Package);
+        LibraryRapidStart.CreatePackageTable(PackageTable, Package.Code, Database::"FR Financial Schedule Name");
+        LibraryRapidStart.CreatePackageTable(PackageTable, Package.Code, Database::"FR Financial Schedule Line");
+        ExportScheduleWorkbook(PackageTable, Workbook);
+        PackageTable.SetRange("Table ID", Database::"FR Financial Schedule Line");
+        ExcelExchange.SetSelectedTables(PackageTable);
+        ExcelExchange.SetHideDialog(true);
+
+        // [WHEN] The workbook is imported without any table replacement.
+        ExcelExchange.ImportExcel(Workbook);
+
+        // [THEN] Only the selected schedule line was read.
+        VerifyImportedLineOnly(Package.Code, LegacyLine);
     end;
 
     [Test]
@@ -618,6 +687,69 @@ codeunit 148013 "FR Financial Migration Tests"
         ConfigLine."Table ID" := 10800;
         ConfigLine."Page ID" := 10800;
         ConfigLine.Insert(false);
+    end;
+
+    local procedure ExportScheduleWorkbook(var PackageTable: Record "Config. Package Table"; var Workbook: Codeunit "Temp Blob")
+    var
+        ExcelExchange: Codeunit "Config. Excel Exchange";
+        FileManagement: Codeunit "File Management";
+        FileName: Text;
+    begin
+        PackageTable.SetRange("Package Code", PackageTable."Package Code");
+        ExcelExchange.SetHideDialog(true);
+        ExcelExchange.SetFileOnServer(true);
+        FileName := FileManagement.ServerTempFileName('xlsx');
+        ExcelExchange.ExportExcel(FileName, PackageTable, false, false);
+        FileManagement.BLOBImportFromServerFile(Workbook, FileName);
+        FileManagement.DeleteServerFile(FileName);
+    end;
+
+    local procedure VerifyReimportedSchedule(Imported: Boolean; PackageCode: Code[20]; LegacyName: Record "FR Acc. Schedule Name"; LegacyLine: Record "FR Acc. Schedule Line")
+    var
+        PackageTable: Record "Config. Package Table";
+        PackageRecord: Record "Config. Package Record";
+        PackageData: Record "Config. Package Data";
+        ScheduleName: Record "FR Financial Schedule Name";
+    begin
+        Assert.IsTrue(Imported, 'Importing the original workbook must succeed.');
+        PackageTable.SetRange("Package Code", PackageCode);
+        Assert.AreEqual(2, PackageTable.Count(), 'Import must not recreate the legacy tables.');
+        PackageTable.Get(PackageCode, Database::"FR Financial Schedule Name");
+        PackageTable.Get(PackageCode, Database::"FR Financial Schedule Line");
+        PackageRecord.SetRange("Package Code", PackageCode);
+        PackageRecord.SetRange("Table ID", Database::"FR Financial Schedule Name");
+        Assert.AreEqual(1, PackageRecord.Count(), 'The package must contain one imported schedule header.');
+        PackageRecord.FindFirst();
+        PackageData.Get(PackageCode, PackageRecord."Table ID", PackageRecord."No.", ScheduleName.FieldNo(Name));
+        Assert.AreEqual(LegacyName.Name, PackageData.Value, 'The schedule name must survive reimport.');
+        PackageData.Get(PackageCode, PackageRecord."Table ID", PackageRecord."No.", ScheduleName.FieldNo(Description));
+        Assert.AreEqual(LegacyName.Description, PackageData.Value, 'The schedule description must survive reimport.');
+        VerifyImportedScheduleLine(PackageCode, LegacyLine);
+    end;
+
+    local procedure VerifyImportedLineOnly(PackageCode: Code[20]; LegacyLine: Record "FR Acc. Schedule Line")
+    var
+        PackageRecord: Record "Config. Package Record";
+    begin
+        PackageRecord.SetRange("Package Code", PackageCode);
+        Assert.AreEqual(1, PackageRecord.Count(), 'The unselected header must not be imported.');
+        VerifyImportedScheduleLine(PackageCode, LegacyLine);
+    end;
+
+    local procedure VerifyImportedScheduleLine(PackageCode: Code[20]; LegacyLine: Record "FR Acc. Schedule Line")
+    var
+        PackageRecord: Record "Config. Package Record";
+        PackageData: Record "Config. Package Data";
+        ScheduleLine: Record "FR Financial Schedule Line";
+    begin
+        PackageRecord.SetRange("Package Code", PackageCode);
+        PackageRecord.SetRange("Table ID", Database::"FR Financial Schedule Line");
+        Assert.AreEqual(1, PackageRecord.Count(), 'The package must contain one imported schedule line.');
+        PackageRecord.FindFirst();
+        PackageData.Get(PackageCode, PackageRecord."Table ID", PackageRecord."No.", ScheduleLine.FieldNo("Schedule Name"));
+        Assert.AreEqual(LegacyLine."Schedule Name", PackageData.Value, 'The line must reference the original schedule.');
+        PackageData.Get(PackageCode, PackageRecord."Table ID", PackageRecord."No.", ScheduleLine.FieldNo(Totaling));
+        Assert.AreEqual(LegacyLine.Totaling, PackageData.Value, 'The line formula must survive reimport.');
     end;
 
     local procedure VerifyPackageGraph(PackageCode: Code[20])

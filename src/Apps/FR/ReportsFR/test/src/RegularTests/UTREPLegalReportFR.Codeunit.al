@@ -8,6 +8,7 @@ using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.Ledger;
 using Microsoft.Bank.Reports;
 using Microsoft.Finance.Dimension;
+using Microsoft.Finance.FinancialReports;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.GeneralLedger.Reports;
@@ -1469,6 +1470,39 @@ codeunit 144053 "UT REP Legal Report FR"
           'GLAcc2DebitAmtCreditAmt', DebitAmount - CreditAmount);
     end;
 
+    [Test]
+    [HandlerFunctions('VendorJournalExcelParameters')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure VendorJournalRendersEntriesAndTotal()
+    var
+        Vendor: Record Vendor;
+        FirstEntry: Record "Vendor Ledger Entry";
+        SecondEntry: Record "Vendor Ledger Entry";
+        Workbook: Codeunit "Temp Blob";
+        Output: OutStream;
+        Parameters: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The printed vendor journal shows the entries and their combined credit.
+        Initialize();
+
+        // [GIVEN] Vendor V has two invoices on the same date.
+        LibraryPurchase.CreateVendor(Vendor);
+        CreateJournalInvoice(FirstEntry, Vendor."No.", 100);
+        CreateJournalInvoice(SecondEntry, Vendor."No.", 40);
+        LibraryVariableStorage.Enqueue(FirstEntry."Source Code" + '|' + SecondEntry."Source Code");
+        Parameters := Report.RunRequestPage(Report::"Vendor Journal FR");
+        LibraryVariableStorage.AssertEmpty();
+        VerifyVendorJournalData(Parameters, FirstEntry, SecondEntry);
+
+        // [WHEN] The journal is rendered using its default layout.
+        Workbook.CreateOutStream(Output);
+        Report.SaveAs(Report::"Vendor Journal FR", Parameters, ReportFormat::Excel, Output);
+
+        // [THEN] The workbook contains both documents and the combined credit.
+        VerifyVendorJournalWorkbook(Workbook, FirstEntry, SecondEntry);
+    end;
+
     local procedure Initialize()
     var
         PageDataPersonalization: Record "Page Data Personalization";
@@ -1653,6 +1687,22 @@ codeunit 144053 "UT REP Legal Report FR"
         exit(GLEntry."Entry No.");
     end;
 
+    local procedure CreateJournalInvoice(var VendorEntry: Record "Vendor Ledger Entry"; VendorNo: Code[20]; Credit: Decimal)
+    var
+        Detail: Record "Detailed Vendor Ledg. Entry";
+    begin
+        VendorEntry.Get(CreateVendorLedgerEntry(VendorNo, WorkDate()));
+        CreateDetailedVendorLedgerEntry(VendorEntry."Entry No.");
+        Detail.SetRange("Vendor Ledger Entry No.", VendorEntry."Entry No.");
+        Detail.FindFirst();
+        Detail.Amount := -Credit;
+        Detail."Amount (LCY)" := -Credit;
+        Detail."Credit Amount" := Credit;
+        Detail."Credit Amount (LCY)" := Credit;
+        Detail."Ledger Entry Amount" := true;
+        Detail.Modify();
+    end;
+
     local procedure CreateSourceCode(): Code[10]
     var
         SourceCode: Record "Source Code";
@@ -1723,6 +1773,38 @@ codeunit 144053 "UT REP Legal Report FR"
         // Enqueue values for use in VendorDetailTrialBalanceRequestPageHandler.
         EnqueueValuesForRequestPageHandler(VendorNo, DateFilter, ExcludeBalanceOnly, DimensionCode);
         REPORT.Run(ReportID);
+    end;
+
+    local procedure VerifyVendorJournalData(Parameters: Text; FirstEntry: Record "Vendor Ledger Entry"; SecondEntry: Record "Vendor Ledger Entry")
+    var
+        Data: Codeunit "Temp Blob";
+        Document: XmlDocument;
+        Entries: XmlNodeList;
+        Input: InStream;
+        Output: OutStream;
+    begin
+        Data.CreateOutStream(Output);
+        Report.SaveAs(Report::"Vendor Journal FR", Parameters, ReportFormat::Xml, Output);
+        Data.CreateInStream(Input);
+        XmlDocument.ReadFrom(Input, Document);
+        Document.SelectNodes('//*[@name="DocNo_VendLedgEntry"]', Entries);
+        Assert.AreEqual(2, Entries.Count(), 'The report must contain exactly two invoices before rendering.');
+        Document.SelectNodes('//*[@name="DocNo_VendLedgEntry" and text()="' + FirstEntry."Document No." + '"]/../*[@name="CreditAmtLCY_VendLedgEntry" and number(.)=100]', Entries);
+        Assert.AreEqual(1, Entries.Count(), 'The first invoice must contribute 100.');
+        Document.SelectNodes('//*[@name="DocNo_VendLedgEntry" and text()="' + SecondEntry."Document No." + '"]/../*[@name="CreditAmtLCY_VendLedgEntry" and number(.)=40]', Entries);
+        Assert.AreEqual(1, Entries.Count(), 'The second invoice must contribute 40.');
+    end;
+
+    local procedure VerifyVendorJournalWorkbook(var Workbook: Codeunit "Temp Blob"; FirstEntry: Record "Vendor Ledger Entry"; SecondEntry: Record "Vendor Ledger Entry")
+    var
+        TempCells: Record "Excel Buffer" temporary;
+        Rendered: Codeunit "FR Financial Integration Tests";
+    begin
+        Rendered.ReadRenderedExcel(Workbook, TempCells);
+        Rendered.VerifyRenderedText(TempCells, FirstEntry."Vendor No.");
+        Rendered.VerifyRenderedText(TempCells, FirstEntry."Document No.");
+        Rendered.VerifyRenderedText(TempCells, SecondEntry."Document No.");
+        Rendered.VerifyRenderedNumber(TempCells, 140);
     end;
 
     local procedure VerifyNoAndCreditAmount(NoCap: Text[100]; No: Code[20]; CreditAmountLCYCap: Text[100]; CreditAmount: Decimal)
@@ -1963,6 +2045,17 @@ codeunit 144053 "UT REP Legal Report FR"
         VendorDetailTrialBalance.Vendor.SetFilter("Global Dimension 1 Code", GlobalDimensionCode);
         VendorDetailTrialBalance.ExcludeVendorsBalanceOnly.SetValue(ExcludeBalanceOnly);
         VendorDetailTrialBalance.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
+    end;
+
+    [RequestPageHandler]
+    procedure VendorJournalExcelParameters(var VendorJournal: TestRequestPage "Vendor Journal FR")
+    var
+        Date: Record Date;
+    begin
+        VendorJournal.Date.SetFilter("Period Type", Format(Date."Period Type"::Date));
+        VendorJournal.Date.SetFilter("Period Start", Format(WorkDate()));
+        VendorJournal.SourceCode.SetFilter(Code, LibraryVariableStorage.DequeueText());
+        VendorJournal.OK().Invoke();
     end;
 
     [RequestPageHandler]

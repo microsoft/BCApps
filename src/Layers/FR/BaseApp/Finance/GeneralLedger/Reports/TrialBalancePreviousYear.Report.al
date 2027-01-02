@@ -168,6 +168,14 @@ report 7 "Trial Balance/Previous Year"
                     AutoFormatType = 1;
                     DecimalPlaces = 0 : 0;
                 }
+                column(FiscalYearDebitChange; FiscalYearDebitChange)
+                {
+                    ObsoleteState = Pending;
+                    ObsoleteReason = 'Moved to the French financial reporting capability in the Reports FR app.';
+                    ObsoleteTag = '30.0';
+                    AutoFormatType = 1;
+                    DecimalPlaces = 0 : 0;
+                }
                 column(FiscalYearCreditChange; FiscalYearCreditChange)
                 {
                     ObsoleteState = Pending;

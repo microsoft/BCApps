@@ -236,12 +236,21 @@ codeunit 10822 "Report Layouts FR"
 
     [CommitBehavior(CommitBehavior::Error)]
     procedure SetDefaultReportLayouts()
+    var
+        SubstituteReportFR: Codeunit "Substitute Report FR";
+        Replacements: Dictionary of [Integer, Integer];
+        OldReportID: Integer;
+        NewReportID: Integer;
     begin
         MigrateTrialBalanceLayouts();
-        CopyLegacyReportLayouts(10811, 10854);
-        CopyLegacyReportLayouts(10842, 10855);
-        CopyReportSettings(10811, 10854);
-        CopyReportSettings(10842, 10855);
+        Replacements := SubstituteReportFR.GetTrialBalanceAndJournalReplacements();
+        Replacements.Add(10811, Report::"FR Financial Schedule");
+        Replacements.Add(10842, Report::"G/L Account Statement FR");
+        foreach OldReportID in Replacements.Keys() do begin
+            NewReportID := Replacements.Get(OldReportID);
+            CopyLegacyReportLayouts(OldReportID, NewReportID);
+            CopyReportSettings(OldReportID, NewReportID);
+        end;
         SetTrialBalanceDefaultLayout();
         OnAfterSetDefaultReportLayouts();
     end;
@@ -554,9 +563,9 @@ codeunit 10822 "Report Layouts FR"
     local procedure MapField(Name: Text): Text
     begin
         case Name of
-            'FiscalYearNetChange':
+            'FiscalYearNetChange', 'FiscalYearDebitChange':
                 exit('FRPeriodDebitAmount');
-            'FiscalYearNetChangeFormat':
+            'FiscalYearNetChangeFormat', 'FiscalYearDebitChangeFormat':
                 exit('FRPeriodDebitAmountFormat');
             'FiscalYearCreditChange':
                 exit('FRPeriodCreditAmount');
@@ -608,7 +617,8 @@ codeunit 10822 "Report Layouts FR"
         Name: Text;
     begin
         Names.AddRange(
-            'FiscalYearNetChangeFormat', 'FiscalYearNetChange', 'FiscalYearCreditChangeFormat', 'FiscalYearCreditChange',
+            'FiscalYearNetChangeFormat', 'FiscalYearNetChange', 'FiscalYearDebitChangeFormat', 'FiscalYearDebitChange',
+            'FiscalYearCreditChangeFormat', 'FiscalYearCreditChange',
             'FiscalYearDebitBalanceFormat', 'FiscalYearDebitBalance', 'FiscalYearCreditBalanceFormat', 'FiscalYearCreditBalance',
             'GLFilter_GLAccount', 'GLFilter', 'Period', 'No_GLAccount', 'No1_GLAccountCaption', 'No1_GLAccount',
             'GLAccountNameIndented', 'NoofBlankLines_GLAccount', 'CurrReportPageNoCaption',

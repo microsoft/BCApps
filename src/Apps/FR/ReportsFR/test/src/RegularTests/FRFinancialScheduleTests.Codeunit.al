@@ -388,6 +388,34 @@ codeunit 148010 "FR Financial Schedule Tests"
         LibraryReportDataset.AssertElementWithValueExists('Previous_Period_Control23', 200);
     end;
 
+    [Test]
+    [HandlerFunctions('ScheduleRequestPageHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure BlankPeriodsCannotCompareLedgerToItself()
+    var
+        GLAccount: Record "G/L Account";
+        ScheduleLine: Record "FR Financial Schedule Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A comparison requires a current period when neither date filter is set.
+        Initialize();
+
+        // [GIVEN] A has different balances in two years and no reporting periods are selected.
+        LibraryERM.CreateGLAccount(GLAccount);
+        CreateEntry(GLAccount."No.", 20250115D, 40, 0);
+        CreateEntry(GLAccount."No.", 20260115D, 100, 0);
+        InsertScheduleLine(ScheduleLine, 10000, 'R1', GLAccount."No.", ScheduleLine."Totaling Type"::"Posting Accounts");
+        Clear(CurrentDateFilter);
+        Clear(ComparisonDateFilter);
+
+        // [WHEN] The financial schedule is requested without dates.
+        asserterror Report.Run(Report::"FR Financial Schedule");
+
+        // [THEN] The report must request a date filter instead of comparing all entries to themselves.
+        Assert.ExpectedError(ScheduleLine.FieldCaption("Date Filter"));
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
     local procedure Initialize()
     var
         ScheduleName: Record "FR Financial Schedule Name";

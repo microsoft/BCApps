@@ -248,11 +248,12 @@ report 10854 "FR Financial Schedule"
 #endif
         AccSchedLineFilter := "FR Acc. Schedule Line".GetFilters();
         PeriodText := "FR Acc. Schedule Line".GetFilter("Date Filter");
+        if PeriodText = '' then
+            Error(MissingPeriodErr, "FR Acc. Schedule Line".FieldCaption("Date Filter"));
         if "FR Acc. Schedule Line".GetFilter("Date Filter 2") = '' then
-            if PeriodText <> '' then
-                "FR Acc. Schedule Line".SetRange(
-                  "Date Filter 2", CalcDateYearBefore("FR Acc. Schedule Line".GetRangeMin("Date Filter")),
-                  CalcDateYearBefore("FR Acc. Schedule Line".GetRangeMax("Date Filter")));
+            "FR Acc. Schedule Line".SetRange(
+              "Date Filter 2", CalcDateYearBefore("FR Acc. Schedule Line".GetRangeMin("Date Filter")),
+              CalcDateYearBefore("FR Acc. Schedule Line".GetRangeMax("Date Filter")));
         PeriodText2 := "FR Acc. Schedule Line".GetFilter("Date Filter 2");
     end;
 
@@ -260,6 +261,7 @@ report 10854 "FR Financial Schedule"
         GLAcc: Record "G/L Account";
         GLAcc2: Record "G/L Account";
         PeriodCaptionTxt: Label 'Period: ';
+        MissingPeriodErr: Label 'Specify a %1 for the current period before running the financial schedule.', Comment = '%1 = Date Filter field caption';
         PeriodText: Text;
         PeriodText2: Text;
         AccSchedLineFilter: Text;

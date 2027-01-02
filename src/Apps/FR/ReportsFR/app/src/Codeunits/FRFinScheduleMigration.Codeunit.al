@@ -273,6 +273,22 @@ codeunit 10846 "FR Fin. Schedule Migration"
         Target.Close();
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Config. Excel Exchange", 'OnResolveExcelImportTableId', '', false, false)]
+    local procedure ResolveExcelImportTableId(var TableId: Integer)
+    begin
+        if not (TableId in [10800, 10801]) then
+            exit;
+        if not IsMigrated() then
+            exit;
+
+        case TableId of
+            10800:
+                TableId := Database::"FR Financial Schedule Name";
+            10801:
+                TableId := Database::"FR Financial Schedule Line";
+        end;
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Config. XML Exchange", 'OnAfterImportPackageXMLDocument', '', false, false)]
     local procedure RemapImportedPackage(PackageCode: Code[20]; ExcelMode: Boolean; var Result: Boolean)
     begin

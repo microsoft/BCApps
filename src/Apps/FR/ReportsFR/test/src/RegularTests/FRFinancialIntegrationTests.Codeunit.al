@@ -188,6 +188,7 @@ codeunit 148014 "FR Financial Integration Tests"
     end;
 
     [Test]
+    [HandlerFunctions('SchedulePeriodParametersHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure StandaloneFinancialReadCanRunScheduleWithoutMaintenance()
     var
@@ -199,6 +200,7 @@ codeunit 148014 "FR Financial Integration Tests"
         Input: InStream;
         CanWriteNames: Boolean;
         CanWriteLines: Boolean;
+        Parameters: Text;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 653672] The standalone financial read role executes a migrated schedule without LOCAL grants.
@@ -213,6 +215,7 @@ codeunit 148014 "FR Financial Integration Tests"
         ScheduleLine.Insert(false);
         ScheduleName.SetRecFilter();
         Schedule.SetTableView(ScheduleName);
+        Parameters := Report.RunRequestPage(Report::"FR Financial Schedule");
         Data.CreateOutStream(Output);
 
         // [WHEN] The scoped read role and basic runtime access are assigned without Test Tables or LOCAL.
@@ -221,7 +224,7 @@ codeunit 148014 "FR Financial Integration Tests"
         LibraryLowerPermissions.AddO365Basic();
         CanWriteNames := ScheduleName.WritePermission();
         CanWriteLines := ScheduleLine.WritePermission();
-        Schedule.SaveAs('', ReportFormat::Xml, Output);
+        Schedule.SaveAs(Parameters, ReportFormat::Xml, Output);
         EndPermissionScenario();
 
         // [THEN] Compatibility context dataitems do not require LOCAL, and neither destination is writable.
@@ -309,11 +312,13 @@ codeunit 148014 "FR Financial Integration Tests"
 #if not CLEAN30
 #pragma warning disable AL0432, AS0105
     [Test]
+    [HandlerFunctions('SchedulePeriodParametersHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure OldScheduleHeaderFilterDoesNotLeakToNextReport()
     var
         LegacyName: Record "FR Acc. Schedule Name";
         ScheduleName: Record "FR Financial Schedule Name";
+        Parameters: Text;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 653672] A native legacy-header selection is preserved without contaminating a subsequent direct report.
@@ -324,15 +329,16 @@ codeunit 148014 "FR Financial Integration Tests"
         CreateLegacyHeaderAndLine(LegacyName, 'HEADER');
         LegacyName.SetRecFilter();
         Migration.Migrate();
+        Parameters := Report.RunRequestPage(Report::"FR Financial Schedule");
 
         // [WHEN] The old report ID is called with the legacy header record.
-        LibraryReportDataset.RunReportAndLoad(10811, LegacyName, '');
+        LibraryReportDataset.RunReportAndLoad(10811, LegacyName, Parameters);
 
         // [THEN] Only S is emitted and a subsequent direct call can select the other definition.
         LibraryReportDataset.AssertElementWithValueExists('FR_Acc__Schedule_Name_Name', 'HEADER');
         LibraryReportDataset.AssertElementWithValueNotExist('FR_Acc__Schedule_Name_Name', 'OTHER');
         ScheduleName.SetRange(Name, 'OTHER');
-        LibraryReportDataset.RunReportAndLoad(Report::"FR Financial Schedule", ScheduleName, '');
+        LibraryReportDataset.RunReportAndLoad(Report::"FR Financial Schedule", ScheduleName, Parameters);
         LibraryReportDataset.AssertElementWithValueExists('FR_Acc__Schedule_Name_Name', 'OTHER');
         LibraryReportDataset.AssertElementWithValueNotExist('FR_Acc__Schedule_Name_Name', 'HEADER');
     end;
@@ -501,6 +507,71 @@ codeunit 148014 "FR Financial Integration Tests"
 
 #if not CLEAN30
 #pragma warning disable AL0432
+    [Test]
+    [HandlerFunctions('LegacyCustomerParametersHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure CustomerLayoutAndFiltersSurviveActivation()
+    var
+        LegacyLayout: Record "Custom Report Layout";
+        Source: Record "Object Options";
+        LayoutCode: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The replacement customer report retains the selected layout and saved filters.
+        Initialize();
+
+        // [GIVEN] The original customer report has a custom layout and a saved January filter.
+        FeatureState.SetFeatureEnabled(false);
+        LayoutCode := CreateLegacyCustomLayout(LegacyLayout, Report::"Customer Detail Trial Balance");
+        SetCustomSelection(Report::"Customer Detail Trial Balance", LayoutCode);
+        SaveLegacyRequest(Source, Report::"Customer Detail Trial Balance", 'FR customer January');
+
+        // [WHEN] The company activates Reports FR.
+        FeatureState.SetFeatureEnabled(true);
+        Migration.MigrateCompanyData();
+
+        // [THEN] The replacement can use both settings without changing the original selection.
+        VerifyCustomerReportSettings(Source, LayoutCode);
+    end;
+
+    [Test]
+    [HandlerFunctions('LegacyStatementParametersHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure SavedCutoffExcludesLaterAppliedEntry()
+    var
+        Source: Record "Object Options";
+        GLAccount: Record "G/L Account";
+        AccountRef: RecordRef;
+        Data: Codeunit "Temp Blob";
+        Output: OutStream;
+        Parameters: Text;
+        BoundaryEntryNo: Integer;
+        LaterEntryNo: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A saved evaluation date still excludes later entries when both entries are applied.
+        Initialize();
+
+        // [GIVEN] An applied-only request ends on January 31. A has applied entries on January 31 and February 1.
+        FeatureState.SetFeatureEnabled(false);
+        SaveLegacyRequest(Source, Report::"G/L Account Statement", 'FR applied cutoff');
+        FeatureState.SetFeatureEnabled(true);
+        Migration.MigrateCompanyData();
+        LibraryERM.CreateGLAccount(GLAccount);
+        BoundaryEntryNo := CreateAppliedEntry(GLAccount."No.", 20260131D, 100);
+        LaterEntryNo := CreateAppliedEntry(GLAccount."No.", 20260201D, 900);
+        GLAccount.SetRecFilter();
+        AccountRef.GetTable(GLAccount);
+
+        // [WHEN] The replacement runs with the saved parameters from the original statement.
+        Parameters := ReadMigratedRequest(Source, Report::"G/L Account Statement FR");
+        Data.CreateOutStream(Output);
+        Report.SaveAs(Report::"G/L Account Statement FR", Parameters, ReportFormat::Xml, Output, AccountRef);
+
+        // [THEN] Only the applied entry on the cutoff is included.
+        VerifyAppliedCutoff(Data, BoundaryEntryNo, LaterEntryNo);
+    end;
+
     [Test]
     [HandlerFunctions('LegacyStatementParametersHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]
@@ -815,6 +886,89 @@ codeunit 148014 "FR Financial Integration Tests"
     end;
 
 #if not CLEAN30
+    local procedure SaveLegacyRequest(var Source: Record "Object Options"; ReportID: Integer; ParameterName: Text)
+    var
+        Output: OutStream;
+        Parameters: Text;
+    begin
+        Parameters := Report.RunRequestPage(ReportID);
+        Source."Object Type" := Source."Object Type"::Report;
+        Source."Object ID" := ReportID;
+        Source."Parameter Name" := CopyStr(ParameterName, 1, MaxStrLen(Source."Parameter Name"));
+        Source."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(Source."Company Name"));
+        Source."Option Data".CreateOutStream(Output, TextEncoding::UTF8);
+        Output.WriteText(Parameters);
+        Source.Insert(false);
+    end;
+
+    local procedure ReadMigratedRequest(Source: Record "Object Options"; ReportID: Integer) Parameters: Text
+    var
+        Destination: Record "Object Options";
+        Input: InStream;
+        Document: XmlDocument;
+    begin
+        Destination.Get(Source."Parameter Name", ReportID, Source."Object Type", Source."User Name", Source."Company Name");
+        Destination.CalcFields("Option Data");
+        Destination."Option Data".CreateInStream(Input, TextEncoding::UTF8);
+        XmlDocument.ReadFrom(Input, Document);
+        Document.WriteTo(Parameters);
+    end;
+
+    local procedure CreateAppliedEntry(AccountNo: Code[20]; PostingDate: Date; Amount: Decimal): Integer
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.Get(CreateSecurityEntry(AccountNo, Amount));
+        GLEntry."Posting Date" := PostingDate;
+        GLEntry.Letter := 'ABC';
+        GLEntry."Letter Date" := PostingDate;
+        GLEntry.Modify(false);
+        exit(GLEntry."Entry No.");
+    end;
+
+    local procedure VerifyAppliedCutoff(var Data: Codeunit "Temp Blob"; BoundaryEntryNo: Integer; LaterEntryNo: Integer)
+    var
+        Document: XmlDocument;
+        Nodes: XmlNodeList;
+        Input: InStream;
+    begin
+        Data.CreateInStream(Input);
+        XmlDocument.ReadFrom(Input, Document);
+        Document.SelectNodes('//*[@name="EntryNo_GLEntry" and text()="' + Format(BoundaryEntryNo, 0, 9) + '"]', Nodes);
+        Assert.AreEqual(1, Nodes.Count(), 'The applied entry on the cutoff must be included.');
+        Document.SelectNodes('//*[@name="EntryNo_GLEntry" and text()="' + Format(LaterEntryNo, 0, 9) + '"]', Nodes);
+        Assert.AreEqual(0, Nodes.Count(), 'The later applied entry must be excluded by the migrated cutoff.');
+    end;
+
+    local procedure VerifyCustomerReportSettings(Source: Record "Object Options"; LayoutCode: Code[20])
+    var
+        Selection: Record "Report Layout Selection";
+        Layout: Record "Custom Report Layout";
+        Destination: Record "Object Options";
+        LegacyDocument: XmlDocument;
+        NewDocument: XmlDocument;
+        LegacyFilter: XmlNode;
+        NewFilter: XmlNode;
+        Input: InStream;
+        HasSelection: Boolean;
+        HasSettings: Boolean;
+    begin
+        Selection.Get(Source."Object ID", CompanyName());
+        Assert.AreEqual(LayoutCode, Selection."Custom Report Layout Code", 'The original layout must remain selected.');
+        HasSelection := Selection.Get(Report::"Cust. Detail Trial Balance", CompanyName());
+        HasSettings := Destination.Get(Source."Parameter Name", Report::"Cust. Detail Trial Balance", Source."Object Type", Source."User Name", Source."Company Name");
+        Assert.IsTrue(HasSelection and HasSettings, StrSubstNo('Replacement custom layout selection found: %1. Saved filters found: %2.', HasSelection, HasSettings));
+        Layout.Get(Selection."Custom Report Layout Code");
+        Assert.AreEqual(Report::"Cust. Detail Trial Balance", Layout."Report ID", 'The selected layout must belong to the new report.');
+        Source.CalcFields("Option Data");
+        Source."Option Data".CreateInStream(Input, TextEncoding::UTF8);
+        XmlDocument.ReadFrom(Input, LegacyDocument);
+        XmlDocument.ReadFrom(ReadMigratedRequest(Source, Report::"Cust. Detail Trial Balance"), NewDocument);
+        Assert.IsTrue(LegacyDocument.SelectSingleNode('//DataItem[@name="Customer"]', LegacyFilter), 'The saved request must contain the customer filter.');
+        Assert.IsTrue(NewDocument.SelectSingleNode('//DataItem[@name="Customer"]', NewFilter), 'The replacement request must contain the customer filter.');
+        Assert.AreEqual(LegacyFilter.AsXmlElement().InnerText(), NewFilter.AsXmlElement().InnerText(), 'The January filter must survive activation.');
+    end;
+
     local procedure VerifyExistingReportPair(SourceReportID: Integer; DestinationReportID: Integer)
     begin
         Report.Run(SourceReportID);
@@ -1190,13 +1344,28 @@ codeunit 148014 "FR Financial Integration Tests"
 #endif
 
     [RequestPageHandler]
+    procedure SchedulePeriodParametersHandler(var RequestPage: TestRequestPage "FR Financial Schedule")
+    begin
+        RequestPage."FR Acc. Schedule Line".SetFilter("Date Filter", StrSubstNo('%1..%2', 20260101D, 20261231D));
+        RequestPage.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
     procedure PrintScheduleRequestPageHandler(var RequestPage: TestRequestPage "FR Financial Schedule")
     begin
+        RequestPage."FR Acc. Schedule Line".SetFilter("Date Filter", StrSubstNo('%1..%2', 20260101D, 20261231D));
         RequestPage.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
     end;
 
 #if not CLEAN30
 #pragma warning disable AL0432
+    [RequestPageHandler]
+    procedure LegacyCustomerParametersHandler(var RequestPage: TestRequestPage "Customer Detail Trial Balance")
+    begin
+        RequestPage.Customer.SetFilter("Date Filter", StrSubstNo('%1..%2', 20260101D, 20260131D));
+        RequestPage.OK().Invoke();
+    end;
+
     [RequestPageHandler]
     procedure LegacyStatementParametersHandler(var RequestPage: TestRequestPage "G/L Account Statement")
     begin

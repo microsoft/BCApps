@@ -244,6 +244,47 @@ codeunit 148012 "FR Trial Balance Tests"
         Rendered.SaveArtifact('653672-TrialBalance-Pagination.xlsx', Data);
     end;
 
+#if not CLEAN30
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure OriginalLayoutPreservesGrossDebitAfterActivation()
+    var
+        GLAccount: Record "G/L Account";
+        TrialBalance: Report "Trial Balance/Previous Year";
+        FeatureState: Codeunit "Library - Reports FR";
+        LayoutSelection: Codeunit "Design-time Report Selection";
+        Workbook: Codeunit "Temp Blob";
+        AccountRef: RecordRef;
+        Output: OutStream;
+        Saved: Boolean;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Restoring the original layout after activation must not print net change as debit.
+        Initialize();
+
+        // [GIVEN] A has earlier movements so cumulative amounts cannot satisfy the period checks.
+        FeatureState.SetFeatureEnabled(true);
+        BindSubscription(FeatureState);
+        LibraryERM.CreateGLAccount(GLAccount);
+        CreateEntry(GLAccount."No.", 20251215D, 20, 10);
+        CreateEntry(GLAccount."No.", 20260115D, 100, 0);
+        CreateEntry(GLAccount."No.", 20260116D, 0, 40);
+        GLAccount.SetRecFilter();
+        GLAccount.SetRange("Date Filter", 20260101D, 20260131D);
+        AccountRef.GetTable(GLAccount);
+        Workbook.CreateOutStream(Output);
+
+        // [WHEN] The original Base Application layout is selected instead of the extension layout.
+        LayoutSelection.SetSelectedLayout('RDLCLayout', '{437dbf0e-84ff-417a-965d-ed2bb9650972}');
+        Saved := TrialBalance.SaveAs('', ReportFormat::Excel, Output, AccountRef);
+        LayoutSelection.ClearLayoutSelection();
+
+        // [THEN] The period debit is 100, not the net change of 60.
+        Assert.IsTrue(Saved, GetLastErrorText());
+        VerifyOriginalLayoutMovements(Workbook, GLAccount."No.");
+    end;
+#endif
+
     local procedure Initialize()
     var
         Migration: Codeunit "Library - Reports FR";
@@ -280,6 +321,39 @@ codeunit 148012 "FR Trial Balance Tests"
         GLEntry."Global Dimension 1 Code" := DimensionValueCode;
         GLEntry.Modify(false);
     end;
+
+#if not CLEAN30
+    local procedure VerifyOriginalLayoutMovements(var Workbook: Codeunit "Temp Blob"; AccountNo: Code[20])
+    var
+        TempCells: Record "Excel Buffer" temporary;
+        Rendered: Codeunit "FR Financial Integration Tests";
+        AccountRow: Integer;
+        DebitColumn: Integer;
+        CreditColumn: Integer;
+        Debit: Decimal;
+        Credit: Decimal;
+        DebitCaptionLbl: Label 'Debit';
+        CreditCaptionLbl: Label 'Credit';
+    begin
+        Rendered.ReadRenderedExcel(Workbook, TempCells);
+        TempCells.SetRange("Cell Value as Text", AccountNo);
+        TempCells.FindFirst();
+        AccountRow := TempCells."Row No.";
+        TempCells.SetRange("Cell Value as Text", DebitCaptionLbl);
+        TempCells.FindFirst();
+        DebitColumn := TempCells."Column No.";
+        TempCells.SetRange("Cell Value as Text", CreditCaptionLbl);
+        TempCells.FindFirst();
+        CreditColumn := TempCells."Column No.";
+        TempCells.Reset();
+        TempCells.Get(AccountRow, CreditColumn);
+        Evaluate(Credit, TempCells."Cell Value as Text", 9);
+        TempCells.Get(AccountRow, DebitColumn);
+        Evaluate(Debit, TempCells."Cell Value as Text", 9);
+        Assert.AreEqual(40, Credit, 'The original layout must show the period credit.');
+        Assert.AreEqual(100, Debit, 'The original layout must show gross debit, not signed net change.');
+    end;
+#endif
 
     local procedure VerifyMovements(PeriodDebit: Decimal; PeriodCredit: Decimal; CumulativeDebit: Decimal; CumulativeCredit: Decimal)
     begin

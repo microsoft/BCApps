@@ -151,8 +151,8 @@ report 10855 "G/L Account Statement FR"
                     Skip: Boolean;
                 begin
                     GLEntryCopy := "G/L Entry";
-                    GLEntryCopy.OnSkipGLEntryByReviewStatus(GLEntryCopy, ReviewStatus, EvaluationAtDate, Skip);
-                    if Skip or not IncludeByApplicationStatus("G/L Entry", ApplicationStatus, EvaluationAtDate) then begin
+                    GLEntryCopy.OnSkipGLEntryByReviewStatus(GLEntryCopy, ReviewStatus, EvaluationDate, Skip);
+                    if Skip or not IncludeByApplicationStatus("G/L Entry", ApplicationStatus, EvaluationDate) then begin
                         CurrReport.Skip();
                         exit;
                     end;
@@ -168,10 +168,10 @@ report 10855 "G/L Account Statement FR"
                     SavedFilterGroup: Integer;
                 begin
                     SecurityFiltering(SecurityFilter::Filtered);
-                    if EvaluationAtDate <> 0D then begin
+                    if EvaluationDate <> 0D then begin
                         SavedFilterGroup := FilterGroup();
                         FilterGroup(2);
-                        SetFilter("Posting Date", '<=%1', EvaluationAtDate);
+                        SetFilter("Posting Date", '<=%1', EvaluationDate);
                         FilterGroup(SavedFilterGroup);
                     end;
                 end;
@@ -184,8 +184,8 @@ report 10855 "G/L Account Statement FR"
 
             trigger OnPreDataItem()
             begin
-                EvaluationDateStr := Format(EvaluationAtDate);
-                if EvaluationAtDate = 0D then
+                EvaluationDateStr := Format(EvaluationDate);
+                if EvaluationDate = 0D then
                     EvaluationDateStr := '';
             end;
         }
@@ -202,7 +202,7 @@ report 10855 "G/L Account Statement FR"
                 group(Options)
                 {
                     Caption = 'Options';
-                    field(EvaluationDate; EvaluationAtDate)
+                    field(EvaluationDate; EvaluationDate)
                     {
                         ApplicationArea = Basic, Suite;
                         Caption = 'Evaluation Date';
@@ -270,7 +270,7 @@ report 10855 "G/L Account Statement FR"
     begin
         ApplicationStatus := NewApplicationStatus;
         ReviewStatus := NewReviewStatus;
-        EvaluationAtDate := NewEvaluationDate;
+        EvaluationDate := NewEvaluationDate;
     end;
 
     local procedure GLEntriesStatus(): Text
@@ -293,7 +293,7 @@ report 10855 "G/L Account Statement FR"
         EvaluationDateStr: Text;
         ApplicationStatus: Option All,Applied,"Not Applied";
         ReviewStatus: Option All,Reviewed,"Not Reviewed";
-        EvaluationAtDate: Date;
+        EvaluationDate: Date;
         GLAccBalance: Decimal;
         TotalDebit: Decimal;
         TotalCredit: Decimal;
