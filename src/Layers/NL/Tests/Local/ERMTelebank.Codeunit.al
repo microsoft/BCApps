@@ -2381,7 +2381,7 @@ codeunit 144037 "ERM Telebank"
           BankAccount."No.", DimensionValue2BankAccount."Dimension Code", DimensionValue2BankAccount.Code);
         EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
         EmployeeBankAccount.Validate("Country/Region Code", Employee."Country/Region Code");
-        EmployeeBankAccount.Validate("Bank Account No.", BankAccount."No.");
+        EmployeeBankAccount.Validate("Bank Account No.", BankAccountNoTxt);
         EmployeeBankAccount.Modify(true);
     end;
 
