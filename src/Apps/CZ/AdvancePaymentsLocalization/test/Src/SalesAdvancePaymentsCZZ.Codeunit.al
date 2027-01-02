@@ -222,7 +222,7 @@ codeunit 148109 "Sales Advance Payments CZZ"
         Initialize();
 
         // [GIVEN] Foreign currency has been created
-        FindForeignCurrency(Currency);
+        CreateForeignCurrency(Currency);
 
         // [GIVEN] Sales advance letter with foreign currency has been crrated and released
         CreateSalesAdvLetter(SalesAdvLetterHeaderCZZ, SalesAdvLetterLineCZZ, Currency.Code);
@@ -569,6 +569,79 @@ codeunit 148109 "Sales Advance Payments CZZ"
         SalesAdvLetterEntryCZZ2.FindFirst();
         Assert.AreEqual(SalesAdvLetterEntryCZZ1."Posting Date", SalesAdvLetterEntryCZZ2."Posting Date", 'The entry must have the same posting date as related entry.');
         Assert.AreEqual(SalesAdvLetterEntryCZZ1.Amount, SalesAdvLetterEntryCZZ2.Amount, 'The entry must have the same amount as related entry.');
+    end;
+
+    [Test]
+    procedure SalesPaymentVATWithSourceCurrencyConsistency()
+    begin
+        TestSalesPaymentVATWithSourceCurrencyConsistency(false);
+    end;
+
+    [Test]
+    procedure SalesPaymentVATWithForeignSourceCurrencyConsistency()
+    begin
+        TestSalesPaymentVATWithSourceCurrencyConsistency(true);
+    end;
+
+    local procedure TestSalesPaymentVATWithSourceCurrencyConsistency(UseForeignCurrency: Boolean)
+    var
+        SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ";
+        SalesAdvLetterLineCZZ: Record "Sales Adv. Letter Line CZZ";
+        SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ";
+        VATPostingSetup: Record "VAT Posting Setup";
+        Currency: Record Currency;
+        GLEntry: Record "G/L Entry";
+        LastGLEntryNo: Integer;
+    begin
+        // [SCENARIO] Manual payment VAT balances in source currency independently of additional reporting currency.
+        Initialize();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup.Validate("Additional Reporting Currency", '');
+        GeneralLedgerSetup.Validate("Check Source Curr. Consistency", true);
+        GeneralLedgerSetup.Modify(true);
+        if UseForeignCurrency then
+            CreateForeignCurrency(Currency);
+
+        // [GIVEN] A released advance letter with normal, nonzero VAT, paid without posting the VAT document.
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 21);
+        LibrarySalesAdvancesCZZ.AddAdvLetterAccounsToVATPostingSetup(VATPostingSetup);
+        CreateSalesAdvLetterBase(SalesAdvLetterHeaderCZZ, SalesAdvLetterLineCZZ, '', Currency.Code, VATPostingSetup);
+        SalesAdvLetterLineCZZ.Validate("Amount Including VAT", 4840);
+        SalesAdvLetterLineCZZ.Modify(true);
+        SalesAdvLetterLineCZZ.TestField("VAT Amount", 840);
+        SalesAdvLetterHeaderCZZ."Automatic Post VAT Document" := false;
+        SalesAdvLetterHeaderCZZ.Modify();
+        LibrarySalesAdvancesCZZ.ReleaseSalesAdvLetter(SalesAdvLetterHeaderCZZ);
+        CreateAndPostPaymentSalesAdvLetter(SalesAdvLetterHeaderCZZ, -SalesAdvLetterLineCZZ."Amount Including VAT");
+        SalesAdvLetterEntryCZZ.SetRange("Sales Adv. Letter No.", SalesAdvLetterHeaderCZZ."No.");
+        SalesAdvLetterEntryCZZ.SetRange("Entry Type", SalesAdvLetterEntryCZZ."Entry Type"::Payment);
+        SalesAdvLetterEntryCZZ.FindFirst();
+        if GLEntry.FindLast() then
+            LastGLEntryNo := GLEntry."Entry No.";
+
+        // [WHEN] Post the payment VAT with source currency consistency checking enabled.
+        LibrarySalesAdvancesCZZ.PostSalesAdvancePaymentVAT(SalesAdvLetterEntryCZZ);
+
+        // [THEN] Exactly three entries are created and the source VAT amount is correct.
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        Assert.RecordCount(GLEntry, 3);
+        VATPostingSetup.Get(SalesAdvLetterLineCZZ."VAT Bus. Posting Group", SalesAdvLetterLineCZZ."VAT Prod. Posting Group");
+        GLEntry.SetRange("G/L Account No.", VATPostingSetup.GetSalesAdvLetterVATAccountCZZ());
+        GLEntry.FindFirst();
+        Assert.AreEqual(-SalesAdvLetterLineCZZ."VAT Amount", GLEntry."Source Currency Amount", 'Incorrect source VAT amount.');
+
+        // [THEN] Source amounts of the VAT base and gross balancing entry are preserved, and the transaction balances.
+        GLEntry.SetRange("G/L Account No.", VATPostingSetup.GetSalesAdvLetterAccountCZZ());
+        Assert.RecordCount(GLEntry, 2);
+        GLEntry.SetRange("Source Currency Amount", -SalesAdvLetterLineCZZ.Amount);
+        Assert.RecordCount(GLEntry, 1);
+        GLEntry.SetRange("Source Currency Amount", SalesAdvLetterLineCZZ."Amount Including VAT");
+        Assert.RecordCount(GLEntry, 1);
+        GLEntry.SetRange("Source Currency Amount");
+        GLEntry.SetRange("G/L Account No.");
+        GLEntry.CalcSums(Amount, "Source Currency Amount");
+        GLEntry.TestField(Amount, 0);
+        GLEntry.TestField("Source Currency Amount", 0);
     end;
 
     [Test]
@@ -3044,10 +3117,12 @@ codeunit 148109 "Sales Advance Payments CZZ"
         CashDocumentLineCZP.Modify();
     end;
 
-    local procedure FindForeignCurrency(var Currency: Record Currency)
+    local procedure CreateForeignCurrency(var Currency: Record Currency)
+    var
+        CurrencyCode: Code[20];
     begin
-        Currency.SetFilter(Code, '<>%1', GeneralLedgerSetup."LCY Code");
-        LibraryERM.FindCurrency(Currency);
+        CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 0.5, 0.5);
+        Currency.Get(CurrencyCode);
     end;
 
     local procedure PostSalesDocument(var SalesHeader: Record "Sales Header"): Code[20]
