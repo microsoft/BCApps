@@ -211,6 +211,18 @@ tableextension 31004 "Gen. Journal Line CZZ" extends "Gen. Journal Line"
         OnAfterCopyFromAdvancePostingBufferCZZ(AdvancePostingBufferCZZ, Rec);
     end;
 
+    internal procedure AdjustSourceCurrencyAmountForVATCZZ()
+    begin
+        if "System-Created Entry" and
+           ("Account Type" = "Account Type"::"G/L Account") and
+           ("Gen. Posting Type" in ["Gen. Posting Type"::Sale, "Gen. Posting Type"::Purchase]) and
+           ("VAT Posting" = "VAT Posting"::"Automatic VAT Entry") and
+           ("VAT Calculation Type" = "VAT Calculation Type"::"Normal VAT")
+        then
+            // The source amount of a system-created G/L entry is the VAT base; VAT is posted separately.
+            "Source Currency Amount" := "Source Curr. VAT Base Amount";
+    end;
+
     procedure CopyFromAdvancePostingBufferAmountsCZZ(AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ")
     begin
         GetCurrency();

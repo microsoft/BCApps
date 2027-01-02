@@ -591,6 +591,91 @@ codeunit 148070 "Cash Desk Documents CZP"
         Assert.AreEqual(-PaymentToleranceAmount, DetailedCustLedgEntry.Amount, AmountNotMatchErr);
     end;
 
+    [Test]
+    [HandlerFunctions('YesConfirmHandler')]
+    procedure PostingReceiptWithSourceCurrencyConsistency()
+    begin
+        // [SCENARIO] A cash receipt with VAT balances in source currency with consistency checking enabled.
+        TestPostingWithSourceCurrencyConsistency("Cash Document Type CZP"::Receipt);
+    end;
+
+    [Test]
+    [HandlerFunctions('YesConfirmHandler')]
+    procedure PostingWithdrawalWithSourceCurrencyConsistency()
+    begin
+        // [SCENARIO] A cash withdrawal with VAT balances in source currency with consistency checking enabled.
+        TestPostingWithSourceCurrencyConsistency("Cash Document Type CZP"::Withdrawal);
+    end;
+
+    local procedure TestPostingWithSourceCurrencyConsistency(CashDocType: Enum "Cash Document Type CZP")
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        CashDocumentHeaderCZP: Record "Cash Document Header CZP";
+        CashDocumentLineCZP: Record "Cash Document Line CZP";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GLEntry: Record "G/L Entry";
+        LibraryERM: Codeunit "Library - ERM";
+        AccountNo: Code[20];
+        GenPostingType: Enum "General Posting Type";
+        Sign: Integer;
+        SourceAmountNotMatchErr: Label 'Source currency amount must match the local currency amount.';
+    begin
+        Initialize();
+
+        // [GIVEN] Local currency only and source currency consistency checking enabled.
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup.Validate("Additional Reporting Currency", '');
+        GeneralLedgerSetup.Validate("Check Source Curr. Consistency", true);
+        GeneralLedgerSetup.Modify(true);
+
+        // [GIVEN] A cash document with a VAT base of 4,000 and VAT of 840.
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 21);
+        if CashDocType = CashDocType::Receipt then
+            GenPostingType := GenPostingType::Sale
+        else
+            GenPostingType := GenPostingType::Purchase;
+        AccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, GenPostingType);
+        LibraryCashDocumentCZP.CreateCashDocumentHeaderCZP(CashDocumentHeaderCZP, CashDocType, CashDeskCZP."No.");
+        CashDocumentHeaderCZP.TestField("Currency Code", '');
+        LibraryCashDocumentCZP.CreateCashDocumentLineCZP(
+            CashDocumentLineCZP, CashDocumentHeaderCZP, CashDocumentLineCZP."Account Type"::"G/L Account", AccountNo, 4000);
+        CashDocumentLineCZP.TestField("VAT Amount", 840);
+        Sign := CashDocumentLineCZP.SignAmount();
+
+        // [WHEN] Post the cash document.
+        PostCashDocumentCZP(CashDocumentHeaderCZP);
+
+        // [THEN] The cash movement, VAT base and VAT have matching local and source currency amounts.
+        BankAccountPostingGroup.Get(CashDeskCZP."Bank Acc. Posting Group");
+        GLEntry.SetRange("Document No.", CashDocumentHeaderCZP."No.");
+        GLEntry.SetRange("Posting Date", CashDocumentHeaderCZP."Posting Date");
+        Assert.RecordCount(GLEntry, 3);
+        GLEntry.FindSet();
+        repeat
+            GLEntry.TestField("Source Currency Code", '');
+            Assert.AreEqual(GLEntry.Amount, GLEntry."Source Currency Amount", SourceAmountNotMatchErr);
+        until GLEntry.Next() = 0;
+
+        GLEntry.SetRange("G/L Account No.", BankAccountPostingGroup."G/L Account No.");
+        GLEntry.FindFirst();
+        GLEntry.TestField("Source Currency Amount", -Sign * 4840);
+        GLEntry.SetRange("G/L Account No.", AccountNo);
+        GLEntry.FindFirst();
+        GLEntry.TestField("Source Currency Amount", Sign * 4000);
+        if CashDocType = CashDocType::Receipt then
+            GLEntry.SetRange("G/L Account No.", VATPostingSetup."Sales VAT Account")
+        else
+            GLEntry.SetRange("G/L Account No.", VATPostingSetup."Purchase VAT Account");
+        GLEntry.FindFirst();
+        GLEntry.TestField("Source Currency Amount", Sign * 840);
+
+        // [THEN] Both local and source currency amounts balance over the complete document.
+        GLEntry.SetRange("G/L Account No.");
+        GLEntry.CalcSums(Amount, "Source Currency Amount");
+        GLEntry.TestField(Amount, 0);
+        GLEntry.TestField("Source Currency Amount", 0);
+    end;
+
     local procedure EnablePaymentTolerance()
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
