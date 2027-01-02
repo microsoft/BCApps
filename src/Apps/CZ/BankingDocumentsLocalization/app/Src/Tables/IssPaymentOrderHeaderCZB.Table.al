@@ -390,7 +390,7 @@ table 31258 "Iss. Payment Order Header CZB"
                 GenJournalLine."Document No." := "No.";
                 GenJournalLine.Validate("Account Type", IssPaymentOrderLineCZB.ConvertTypeToGenJnlLineType());
                 GenJournalLine.Validate("Account No.", IssPaymentOrderLineCZB."No.");
-                GenJournalLine.Validate("Recipient Bank Account", IssPaymentOrderLineCZB."Cust./Vendor Bank Account Code");
+                GenJournalLine.Validate("Recipient Bank Account Code", IssPaymentOrderLineCZB."Cust./Vendor Bank Account Code");
                 GenJournalLine.Validate(Amount, IssPaymentOrderLineCZB."Amount(Payment Order Currency)");
                 GenJournalLine.Validate("Currency Code", "Payment Order Currency Code");
                 GenJournalLine.Validate("Currency Factor", "Payment Order Currency Factor");

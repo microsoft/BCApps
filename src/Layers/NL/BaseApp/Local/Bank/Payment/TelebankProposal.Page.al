@@ -119,7 +119,18 @@ page 11000001 "Telebank Proposal"
                     ToolTip = 'Specifies the order type of the proposal line.';
                     Visible = false;
                 }
+#if not CLEAN30
                 field(Bank; Rec.Bank)
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the number for the bank you want to perform payments to, or collections from.';
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Bank Account Code field, which holds a bank account code for customers, vendors and employees.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                }
+#endif
+                field("Bank Account Code"; Rec."Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the number for the bank you want to perform payments to, or collections from.';
@@ -917,7 +928,7 @@ page 11000001 "Telebank Proposal"
         Propline.CopyFilters(Rec);
         Propline.SetRange(Process, true);
         Propline.SetCurrentKey(
-          "Our Bank No.", Process, "Account Type", "Account No.", Bank, "Transaction Mode", "Currency Code", "Transaction Date");
+          "Our Bank No.", Process, "Account Type", "Account No.", "Bank Account Code", "Transaction Mode", "Currency Code", "Transaction Date");
 
         if Propline.CalcSums(Amount) then begin
             TotalAmountEnable := true;

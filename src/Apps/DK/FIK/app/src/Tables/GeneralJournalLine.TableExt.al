@@ -23,9 +23,9 @@ tableextension 13615 GeneralJournalLine extends "Gen. Journal Line"
                 IF NOT IsForExportToPaymentFile() THEN
                     EXIT;
                 IF GiroAccNo <> '' THEN BEGIN
-                    IF "Recipient Bank Account" <> '' THEN
-                        FIELDERROR("Recipient Bank Account",
-                        STRSUBSTNO(FieldIsNotEmptyErr, FIELDCAPTION(GiroAccNo), FIELDCAPTION("Recipient Bank Account")));
+                    IF "Recipient Bank Account Code" <> '' THEN
+                        FIELDERROR("Recipient Bank Account Code",
+                        STRSUBSTNO(FieldIsNotEmptyErr, FIELDCAPTION(GiroAccNo), FIELDCAPTION("Recipient Bank Account Code")));
 
                     GiroAccNo := PADSTR('', MAXSTRLEN(GiroAccNo) - STRLEN(GiroAccNo), '0') + GiroAccNo;
                 END;
@@ -50,12 +50,12 @@ tableextension 13615 GeneralJournalLine extends "Gen. Journal Line"
                             "Account Type"::Customer:
                                 BEGIN
                                     FIKManagement.CheckCustRefundPaymentTypeValidation(PaymentMethod);
-                                    IF CustBankAcc.GET("Account No.", "Recipient Bank Account") THEN
+                                    IF CustBankAcc.GET("Account No.", "Recipient Bank Account Code") THEN
                                         FIKManagement.CheckBankTransferCountryRegion(BankAccount."Country/Region Code", CustBankAcc."Country/Region Code", PaymentMethod);
                                 END;
                             "Account Type"::Vendor:
                                 BEGIN
-                                    IF VendBankAcc.GET("Account No.", "Recipient Bank Account") THEN
+                                    IF VendBankAcc.GET("Account No.", "Recipient Bank Account Code") THEN
                                         FIKManagement.CheckBankTransferCountryRegion(BankAccount."Country/Region Code", VendBankAcc."Country/Region Code", PaymentMethod);
                                     CASE PaymentMethod.PaymentTypeValidation OF
                                         PaymentMethod.PaymentTypeValidation::"FIK 01", PaymentMethod.PaymentTypeValidation::"FIK 73":
@@ -79,9 +79,9 @@ tableextension 13615 GeneralJournalLine extends "Gen. Journal Line"
                     EXIT;
 
                 IF "Creditor No." <> '' THEN BEGIN
-                    IF "Recipient Bank Account" <> '' THEN
-                        FIELDERROR("Recipient Bank Account",
-                          STRSUBSTNO(FieldIsNotEmptyErr, FIELDCAPTION("Creditor No."), FIELDCAPTION("Recipient Bank Account")));
+                    IF "Recipient Bank Account Code" <> '' THEN
+                        FIELDERROR("Recipient Bank Account Code",
+                          STRSUBSTNO(FieldIsNotEmptyErr, FIELDCAPTION("Creditor No."), FIELDCAPTION("Recipient Bank Account Code")));
 
                     "Creditor No." := FIKManagement.FormValidCreditorNo("Creditor No.");
                 END;
@@ -110,15 +110,15 @@ tableextension 13615 GeneralJournalLine extends "Gen. Journal Line"
                     END;
             end;
         }
-        modify("Recipient Bank Account")
+        modify("Recipient Bank Account Code")
         {
             trigger OnBeforeValidate();
             begin
                 IF IsForExportToPaymentFile() THEN BEGIN
                     UpdateVendorPaymentDetails();
-                    IF ("Recipient Bank Account" <> '') AND ("Creditor No." <> '') THEN
+                    IF ("Recipient Bank Account Code" <> '') AND ("Creditor No." <> '') THEN
                         FIELDERROR("Creditor No.",
-                          STRSUBSTNO(FieldIsNotEmptyErr, FIELDCAPTION("Recipient Bank Account"), FIELDCAPTION("Creditor No.")));
+                          STRSUBSTNO(FieldIsNotEmptyErr, FIELDCAPTION("Recipient Bank Account Code"), FIELDCAPTION("Creditor No.")));
                     EXIT;
                 END;
             end;
@@ -138,12 +138,22 @@ tableextension 13615 GeneralJournalLine extends "Gen. Journal Line"
                 PaymentMethod.PaymentTypeValidation::"FIK 01", PaymentMethod.PaymentTypeValidation::"FIK 04":
                     BEGIN
                         "Creditor No." := '';
-                        "Recipient Bank Account" := '';
+                        "Recipient Bank Account Code" := '';
+#if not CLEAN30
+#pragma warning disable AL0432
+                        SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
                     END;
                 PaymentMethod.PaymentTypeValidation::"FIK 71", PaymentMethod.PaymentTypeValidation::"FIK 73":
                     BEGIN
                         GiroAccNo := '';
-                        "Recipient Bank Account" := '';
+                        "Recipient Bank Account Code" := '';
+#if not CLEAN30
+#pragma warning disable AL0432
+                        SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
                     END;
                 PaymentMethod.PaymentTypeValidation::Domestic, PaymentMethod.PaymentTypeValidation::International:
                     BEGIN

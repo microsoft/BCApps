@@ -109,7 +109,7 @@ codeunit 3010541 DtaMgt
         GenJnlLine.Validate("Account Type", GenJnlLine."Account Type"::Vendor);
         GenJnlLine.Validate("Account No.", VendBank."Vendor No.");
         GenJnlLine.Validate("Document Type", GenJnlLine."Document Type"::Invoice);
-        GenJnlLine.Validate("Recipient Bank Account", VendBank.Code);
+        GenJnlLine.Validate("Recipient Bank Account Code", VendBank.Code);
         GenJnlLine.Validate("Reference No.", RefNo);
         // CHeck ref. no. get ext. doc. no
         GenJnlLine.Validate(Checksum, ChkDig);
@@ -323,11 +323,11 @@ codeunit 3010541 DtaMgt
         if GLL."Reference No." = '' then
             exit;
 
-        if not VendBank.Get(GLL."Account No.", GLL."Recipient Bank Account") then
-            Error(Text020Err, GLL."Recipient Bank Account", GLL."Account No.");
+        if not VendBank.Get(GLL."Account No.", GLL."Recipient Bank Account Code") then
+            Error(Text020Err, GLL."Recipient Bank Account Code", GLL."Account No.");
         // Ref. No only for ESR and ESR+
         if VendBank."Payment Form" > 1 then
-            Error(Text021Err, GLL."Account No.", GLL."Recipient Bank Account", VendBank."Payment Form");
+            Error(Text021Err, GLL."Account No.", GLL."Recipient Bank Account Code", VendBank."Payment Form");
         // CHeck Digit only for ESR 5/15
         if (GLL.Checksum <> '') and
            ((VendBank."Payment Form" <> VendBank."Payment Form"::ESR) or (VendBank."ESR Type" <> VendBank."ESR Type"::"5/15"))
@@ -540,15 +540,15 @@ codeunit 3010541 DtaMgt
             Error(Text071Err, GLL."Account No.", GLL."Document No.");
 
         if (GLL."Account Type" = GLL."Account Type"::Vendor) and
-           (GLL."Document Type" = GLL."Document Type"::Invoice) and (GLL."Recipient Bank Account" <> '')
+           (GLL."Document Type" = GLL."Document Type"::Invoice) and (GLL."Recipient Bank Account Code" <> '')
         then begin
-            if not VendBank.Get(GLL."Account No.", GLL."Recipient Bank Account") then
-                Error(Text073Err, GLL."Recipient Bank Account", GLL."Account No.", GLL."Document No.");
+            if not VendBank.Get(GLL."Account No.", GLL."Recipient Bank Account Code") then
+                Error(Text073Err, GLL."Recipient Bank Account Code", GLL."Account No.", GLL."Document No.");
 
             if (VendBank."Payment Form" in [VendBank."Payment Form"::ESR, VendBank."Payment Form"::"ESR+"]) and
                (GLL."Reference No." = '')
             then
-                Error(Text074Err, GLL."Recipient Bank Account", GLL."Account No.", GLL."Document Type", GLL."Document No.", VendBank."Payment Form");
+                Error(Text074Err, GLL."Recipient Bank Account Code", GLL."Account No.", GLL."Document Type", GLL."Document No.", VendBank."Payment Form");
         end;
     end;
 
@@ -563,10 +563,15 @@ codeunit 3010541 DtaMgt
             exit;
 
         Vendor.Get(GLL."Account No.");
-        if GLL."Recipient Bank Account" = '' then  // if not filled in yet
-            GLL."Recipient Bank Account" := Vendor."Preferred Bank Account Code";
+        if GLL."Recipient Bank Account Code" = '' then  // if not filled in yet
+            GLL."Recipient Bank Account Code" := Vendor."Preferred Bank Account Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GLL.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
 
-        if VendBank.Get(GLL."Account No.", GLL."Recipient Bank Account") then
+        if VendBank.Get(GLL."Account No.", GLL."Recipient Bank Account Code") then
             GLL.Validate("Bal. Account No.", VendBank."Balance Account No.");
     end;
 
@@ -595,7 +600,12 @@ codeunit 3010541 DtaMgt
             if -GLL.Amount <> PurchHead."ESR Amount" then
                 Error(Text079Err, PurchHead."No.", -GLL.Amount, PurchHead."ESR Amount");
 
-        GLL."Recipient Bank Account" := PurchHead."Bank Code";
+        GLL."Recipient Bank Account Code" := PurchHead."Bank Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GLL.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
         GLL."Reference No." := PurchHead."Reference No.";
         GLL.Checksum := PurchHead.Checksum;
     end;

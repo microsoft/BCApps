@@ -793,6 +793,9 @@ table 1226 "Payment Export Data"
         OnAfterSetVendorAsRecipient(Rec, Vendor, VendorBankAccount);
     end;
 
+#if not CLEAN30
+#pragma warning disable AL0432
+    [Obsolete('Use the SetEmployeeAsRecipient procedure with the Employee Bank Account parameter instead.', '30.0')]
     procedure SetEmployeeAsRecipient(var Employee: Record Employee)
     begin
         "Recipient Name" := CopyStr(Employee.FullName(), 1, MaxStrLen("Recipient Name"));
@@ -807,6 +810,33 @@ table 1226 "Payment Export Data"
         "Recipient Bank Acc. No." := CopyStr(Employee.GetBankAccountNo(), 1, MaxStrLen("Recipient Bank Acc. No."));
         "Recipient Bank BIC" := Employee."SWIFT Code";
         OnAfterSetEmployeeAsRecipient(Employee);
+    end;
+#pragma warning restore AL0432
+#endif
+
+    procedure SetEmployeeAsRecipient(var Employee: Record Employee; var EmployeeBankAccount: Record "Employee Bank Account")
+    begin
+        "Recipient Name" := CopyStr(Employee.FullName(), 1, MaxStrLen("Recipient Name"));
+        "Recipient Address" := CopyStr(Employee.Address, 1, 70);
+        "Recipient City" := CopyStr(Employee.City, 1, 35);
+        "Recipient County" := Employee.County;
+        "Recipient Post Code" := Employee."Post Code";
+        "Recipient Country/Region Code" := Employee."Country/Region Code";
+        "Recipient Email Address" := Employee."E-Mail";
+        if EmployeeBankAccount.GetBankAccountNo() = '' then
+            Error(EmployeeMustHaveBankAccountNoErr, Employee.FullName());
+        "Recipient Bank Name" := EmployeeBankAccount.Name;
+        "Recipient Bank Address" := CopyStr(EmployeeBankAccount.Address, 1, 70);
+        "Recipient Bank City" := CopyStr(EmployeeBankAccount.City, 1, 35);
+        "Recipient Bank County" := EmployeeBankAccount.County;
+        "Recipient Bank Post Code" := EmployeeBankAccount."Post Code";
+        "Recipient Bank Country/Region" := EmployeeBankAccount."Country/Region Code";
+        "Recipient Bank BIC" := EmployeeBankAccount."SWIFT Code";
+        "Recipient Bank Acc. No." := CopyStr(EmployeeBankAccount.GetBankAccountNo(), 1, MaxStrLen("Recipient Bank Acc. No."));
+        "Recipient Bank Clearing Std." := EmployeeBankAccount."Bank Clearing Standard";
+        "Recipient Bank Clearing Code" := EmployeeBankAccount."Bank Clearing Code";
+
+        OnAfterSetEmployeeBankAccountAsRecipient(Rec, Employee, EmployeeBankAccount);
     end;
 
     procedure SetBankAsRecipient(var BankAccount: Record "Bank Account")
@@ -904,13 +934,28 @@ table 1226 "Payment Export Data"
     begin
     end;
 
+#if not CLEAN30
     /// <summary>
     /// Integration event raised after setting an employee as the payment recipient.
     /// Enables custom processing after employee recipient configuration.
     /// </summary>
     /// <param name="Employee">Employee record configured as recipient</param>
+    [Obsolete('Use the OnAfterSetEmployeeBankAccountAsRecipient event instead.', '30.0')]
     [IntegrationEvent(true, false)]
     local procedure OnAfterSetEmployeeAsRecipient(Employee: Record Employee)
+    begin
+    end;
+#endif
+
+    /// <summary>
+    /// Integration event raised after setting an employee and their bank account as the payment recipient.
+    /// Enables custom modifications to employee recipient data for payment export.
+    /// </summary>
+    /// <param name="PaymentExportData">Payment export data being updated</param>
+    /// <param name="Employee">Employee record configured as recipient</param>
+    /// <param name="EmployeeBankAccount">Employee bank account for payment</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterSetEmployeeBankAccountAsRecipient(var PaymentExportData: Record "Payment Export Data"; var Employee: Record Employee; var EmployeeBankAccount: Record "Employee Bank Account")
     begin
     end;
 

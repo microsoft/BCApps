@@ -59,16 +59,16 @@ codeunit 148022 "Payment Export Negative"
         // Pre-Exercise
         PaymentJournal.OPENEDIT();
         PaymentJournal.CurrentJnlBatchName.SETVALUE(GenJournalBatch.Name);
-        PaymentJournal."Recipient Bank Account".ACTIVATE();
-        PaymentJournal."Recipient Bank Account".ASSERTEQUALS('');
+        PaymentJournal."Recipient Bank Account Code".ACTIVATE();
+        PaymentJournal."Recipient Bank Account Code".ASSERTEQUALS('');
 
         // Exercise
-        PaymentJournal."Recipient Bank Account".LOOKUP();
+        PaymentJournal."Recipient Bank Account Code".LOOKUP();
         PaymentJournal.OK().INVOKE();
 
         // Verify
         GenJournalLine.GET(GenJournalBatch."Journal Template Name", GenJournalBatch.Name, LineNo);
-        GenJournalLine.TESTFIELD("Recipient Bank Account", '');
+        GenJournalLine.TESTFIELD("Recipient Bank Account Code", '');
     end;
 
     [Test]
@@ -596,7 +596,7 @@ codeunit 148022 "Payment Export Negative"
         VendorNo := GenJournalLine."Account No.";
 
         // Setup
-        GenJournalLine.VALIDATE("Recipient Bank Account", '');
+        GenJournalLine.VALIDATE("Recipient Bank Account Code", '');
         GenJournalLine.MODIFY(TRUE);
 
         // Exercise

@@ -18,6 +18,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
         Employee: Record Employee;
+        EmployeeBankAcc: Record "Employee Bank Account";
         BankExportImportSetup: Record "Bank Export/Import Setup";
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
@@ -269,7 +270,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         CreditTransferEntry.CreateNew(
           CredTrfRegNo, 0, GenJnlLine."Account Type"::Vendor, VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Entry No.",
           TrfDate, VendorLedgerEntry."Currency Code", 123.45, 'ID123',
-          GenJnlLine."Recipient Bank Account", GenJnlLine."Message to Recipient");
+          GenJnlLine."Recipient Bank Account Code", GenJnlLine."Message to Recipient");
         Assert.AreEqual(i + 1, CreditTransferEntry."Entry No.", 'Entry No. was not incremented correctly.');
         CreditTransferEntry.TestField("Transfer Date", TrfDate);
         CreditTransferEntry.TestField("Credit Transfer Register No.", CredTrfRegNo);
@@ -290,7 +291,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         CreditTransferEntry.CreateNew(
           CredTrfRegNo, 0, GenJnlLine."Account Type"::Customer, CustLedgerEntry."Customer No.", CustLedgerEntry."Entry No.",
           TrfDate, CustLedgerEntry."Currency Code", 123.45, 'ID123',
-          GenJnlLine."Recipient Bank Account", GenJnlLine."Message to Recipient");
+          GenJnlLine."Recipient Bank Account Code", GenJnlLine."Message to Recipient");
         CustLedgerEntry.CalcFields(Amount, "Remaining Amount");
         Assert.AreEqual(Customer.Name, CreditTransferEntry."Recipient Name", 'Wrong Creditor Name.');
         Assert.AreEqual(CustLedgerEntry."Document No.", CreditTransferEntry.AppliesToEntryDocumentNo(), 'Wrong CLE Doc. No.');
@@ -1439,7 +1440,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         LibraryERM.CreateGeneralJnlLine(
           GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
           GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor, Vendor."No.", 1);
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccount.Code);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccount.Code);
         GenJournalLine.Validate("Applies-to ID", LibraryUtility.GenerateGUID());
         GenJournalLine.Modify(true);
         MockVendorLedgerEntry(VendorLedgerEntry, GenJournalLine."Account No.", GenJournalLine."Document Type"::" ", '', GenJournalLine."Applies-to ID");
@@ -1448,7 +1449,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         LibraryERM.CreateGeneralJnlLine(
           GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
           GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor, Vendor."No.", 1);
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccount.Code);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccount.Code);
         GenJournalLine.Modify(true);
 
         // [WHEN] Invoke Export
@@ -1829,9 +1830,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         LibrarySales.CreateCustomerBankAccount(CustomerBankAccount, Customer."No.");
 
         LibraryHumanResource.CreateEmployee(Employee);
-        Employee.IBAN := LibraryUtility.GenerateGUID();
-        Employee."SWIFT Code" := LibraryUtility.GenerateGUID();
-        Employee.Modify();
+        LibraryHumanResource.CreateEmployeeBankAccount(EmployeeBankAcc, Employee."No.");
 
         NoSeries.FindFirst();
         CreateBankExpSetup();
@@ -1857,7 +1856,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
 
         if GenJnlLine."Applies-to Ext. Doc. No." = '' then
             GenJnlLine."Applies-to Ext. Doc. No." := ExtDocNoTxt;
-        GenJnlLine.Validate("Recipient Bank Account", VendorBankAccount.Code);
+        GenJnlLine.Validate("Recipient Bank Account Code", VendorBankAccount.Code);
         GenJnlLine.Validate("Currency Code", EURCode);
         GenJnlLine.Validate(Amount, DefaultLineAmount);
         GenJnlLine.Validate("Bal. Account Type", GenJnlLine."Bal. Account Type"::"Bank Account");
@@ -1969,7 +1968,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         GenJournalLine."Bank Payment Type" := GenJournalLine."Bank Payment Type"::"Electronic Payment";
         GenJournalLine.Validate("Bal. Account Type", GenJournalLine."Bal. Account Type"::"Bank Account");
         GenJournalLine.Validate("Bal. Account No.", BankAccount."No.");
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccount.Code);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccount.Code);
         GenJournalLine."Applies-to ID" := GenJournalLine."Document No.";
         GenJournalLine.Modify();
         GenJournalLine.SetRecFilter();
@@ -2398,7 +2397,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         GenJnlLine.Validate(Amount, DefaultLineAmount);
         GenJnlLine.Validate("Bal. Account Type", GenJnlLine."Bal. Account Type"::"Bank Account");
         GenJnlLine.Validate("Bal. Account No.", BankAccount."No.");
-        GenJnlLine.Validate("Recipient Bank Account", RecipientBankAcc);
+        GenJnlLine.Validate("Recipient Bank Account Code", RecipientBankAcc);
         GenJnlLine.Modify();
     end;
 

@@ -668,7 +668,7 @@ codeunit 142074 "UT REP Export Electronic Pmt."
         GenJournalLine."Transaction Type Code" := GenJournalLine."Transaction Type Code"::BUS;
         GenJournalLine."Company Entry Description" :=
         LibraryUtility.GenerateRandomCode(GenJournalLine.FieldNo("Company Entry Description"), DATABASE::"Gen. Journal Line");
-        GenJournalLine."Recipient Bank Account" := RecipientBankAccount;
+        GenJournalLine."Recipient Bank Account Code" := RecipientBankAccount;
         GenJournalLine.Insert();
     end;
 
@@ -765,7 +765,7 @@ codeunit 142074 "UT REP Export Electronic Pmt."
         GenJournalLine."Transaction Type Code" := GenJournalLine."Transaction Type Code"::BUS;
         GenJournalLine."Company Entry Description" :=
         LibraryUtility.GenerateRandomCode(GenJournalLine.FieldNo("Company Entry Description"), DATABASE::"Gen. Journal Line");
-        GenJournalLine."Recipient Bank Account" := RecipientBankAccount;
+        GenJournalLine."Recipient Bank Account Code" := RecipientBankAccount;
         GenJournalLine.Insert();
     end;
 

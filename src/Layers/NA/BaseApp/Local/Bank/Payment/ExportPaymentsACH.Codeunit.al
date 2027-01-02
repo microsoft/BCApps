@@ -8,6 +8,7 @@ using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.ElectronicFundsTransfer;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Foundation.Company;
+using Microsoft.HumanResources.Employee;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using System.IO;
@@ -62,6 +63,7 @@ codeunit 10090 "Export Payments (ACH)"
         CustomerBlockedErr: Label '%1 is blocked for %2 processing.', Comment = '%1 = account type, %2 = customer.blocked';
         PrivacyBlockedErr: Label '%1 is blocked for privacy.', Comment = '%1 = account type';
         VendorTransitNumNotValidErr: Label 'The specified transit number %1 for vendor %2  is not valid.', Comment = '%1 the transit number, %2 The Vendor No.';
+        EmployeeTransitNumNotValidErr: Label 'The specified transit number %1 for employee %2 is not valid.', Comment = '%1 the transit number, %2 The Employee No.';
         CustTransitNumNotValidErr: Label 'The specified transit number %1 for customer %2  is not valid.', Comment = '%1 the transit number, %2 The customer  No.';
         BankTransitNumNotValidErr: Label 'The specified transit number %1 for bank %2  is not valid.', Comment = '%1 the transit number, %2 The bank  No.';
 
@@ -691,6 +693,52 @@ codeunit 10090 "Export Payments (ACH)"
         Vendor.Get(AccountNo);
         Vendor.TestField(Blocked, Vendor.Blocked::" ");
         Vendor.TestField("Privacy Blocked", false);
+    end;
+
+    /// <summary>
+    /// Verifies the employee bank details of the general journal line for an electronic payment.
+    /// </summary>
+    procedure CheckEmployeeTransitNum(GenJnlLine: Record "Gen. Journal Line"; AccountNo: Code[20]; var Employee: Record Employee; var EmployeeBankAccount: Record "Employee Bank Account"; CheckTheCheckDigit: Boolean)
+    var
+        EFTRecipientBankAccountMgt: Codeunit "EFT Recipient Bank Account Mgt";
+    begin
+        CheckEmployee(Employee, AccountNo);
+
+        EFTRecipientBankAccountMgt.GetRecipientEmployee(Employee, EmployeeBankAccount, GenJnlLine, AccountNo);
+
+        CheckEmployeeBankAccount(EmployeeBankAccount, CheckTheCheckDigit);
+    end;
+
+    /// <summary>
+    /// Verifies the employee bank details of the EFT export line for an electronic payment.
+    /// </summary>
+    [Scope('OnPrem')]
+    procedure CheckEmployeeTransitNum(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; AccountNo: Code[20]; var Employee: Record Employee; var EmployeeBankAccount: Record "Employee Bank Account"; CheckTheCheckDigit: Boolean)
+    var
+        EFTRecipientBankAccountMgt: Codeunit "EFT Recipient Bank Account Mgt";
+    begin
+        CheckEmployee(Employee, AccountNo);
+
+        EFTRecipientBankAccountMgt.GetRecipientEmployee(Employee, EmployeeBankAccount, TempEFTExportWorkset, AccountNo);
+
+        CheckEmployeeBankAccount(EmployeeBankAccount, CheckTheCheckDigit);
+    end;
+
+    local procedure CheckEmployee(var Employee: Record Employee; AccountNo: Code[20])
+    begin
+        Employee.Get(AccountNo);
+        Employee.TestField("Privacy Blocked", false);
+    end;
+
+    local procedure CheckEmployeeBankAccount(var EmployeeBankAccount: Record "Employee Bank Account"; CheckTheCheckDigit: Boolean)
+    var
+        ExportPaymentsACH: Codeunit "Export Payments (ACH)";
+    begin
+        EmployeeBankAccount.TestField("Transit No.");
+        EmployeeBankAccount.TestField("Bank Account No.");
+        if CheckTheCheckDigit then
+            if not ExportPaymentsACH.CheckDigit(CopyStr(EmployeeBankAccount."Transit No.", 1, 20)) then
+                Error(EmployeeTransitNumNotValidErr, EmployeeBankAccount."Transit No.", EmployeeBankAccount."Employee No.");
     end;
 
     local procedure CheckDigit(var VendorBankAccount: Record "Vendor Bank Account"; CheckTheCheckDigit: Boolean; VendorNo: Code[20])

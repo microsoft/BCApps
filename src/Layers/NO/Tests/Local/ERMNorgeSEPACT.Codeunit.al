@@ -473,7 +473,7 @@ codeunit 144137 "ERM Norge SEPA CT"
           GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor,
           Vendor."No.", GenJournalBatch."Bal. Account Type", GenJournalBatch."Bal. Account No.",
           LibraryRandom.RandDec(100, 2));
-        GenJournalLine.Validate("Recipient Bank Account", Vendor."Preferred Bank Account Code");
+        GenJournalLine.Validate("Recipient Bank Account Code", Vendor."Preferred Bank Account Code");
         GenJournalLine.Validate(KID, KundeID);
         GenJournalLine.Validate("External Document No.");
         GenJournalLine.Modify(true);

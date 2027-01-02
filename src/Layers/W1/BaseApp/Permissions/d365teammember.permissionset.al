@@ -731,6 +731,7 @@ permissionset 7931 "D365 TEAM MEMBER"
                   tabledata "Email Parameter" = RM,
                   tabledata Employee = RM,
                   tabledata "Employee Absence" = RIMD,
+                  tabledata "Employee Bank Account" = RM,
                   tabledata "Employee Ledger Entry" = Rimd,
                   tabledata "Employee Payment Buffer" = RM,
                   tabledata "Employee Posting Group" = RM,

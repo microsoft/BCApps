@@ -108,7 +108,6 @@ codeunit 139822 "APIV2 - Employees E2E"
 
         // [GIVEN] An Employee exists.
         CreateEmployee(Employee);
-        Employee.Validate("Bank Account No.");
         TempEmployee.TransferFields(Employee);
         TempEmployee."E-Mail" := LibraryUtility.GenerateRandomEmail();
         RequestBody := GetEmployeeJSON(TempEmployee);
@@ -172,9 +171,6 @@ codeunit 139822 "APIV2 - Employees E2E"
         VerifyPropertyInJSON(EmployeeJSON, 'postalCode', Employee."Post Code");
         VerifyPropertyInJSON(EmployeeJSON, 'mobilePhone', Employee."Mobile Phone No.");
         VerifyPropertyInJSON(EmployeeJSON, 'personalEmail', Employee."E-Mail");
-        VerifyPropertyInJSON(EmployeeJSON, 'bankBranchNumber', Employee."Bank Branch No.");
-        VerifyPropertyInJSON(EmployeeJSON, 'bankAccountNumber', Employee."Bank Account No.");
-        VerifyPropertyInJSON(EmployeeJSON, 'iban', Employee."IBAN");
     end;
 
     local procedure VerifyPropertyInJSON(JSON: Text; PropertyName: Text; ExpectedValue: Text)
@@ -203,9 +199,6 @@ codeunit 139822 "APIV2 - Employees E2E"
         EmployeeJSON := LibraryGraphMgt.AddPropertytoJSON(EmployeeJSON, 'postalCode', Employee."Post Code");
         EmployeeJSON := LibraryGraphMgt.AddPropertytoJSON(EmployeeJSON, 'mobilePhone', Employee."Mobile Phone No.");
         EmployeeJSON := LibraryGraphMgt.AddPropertytoJSON(EmployeeJSON, 'personalEmail', Employee."E-Mail");
-        EmployeeJSON := LibraryGraphMgt.AddPropertytoJSON(EmployeeJSON, 'bankBranchNumber', Employee."Bank Branch No.");
-        EmployeeJSON := LibraryGraphMgt.AddPropertytoJSON(EmployeeJSON, 'bankAccountNumber', Employee."Bank Account No.");
-        EmployeeJSON := LibraryGraphMgt.AddPropertytoJSON(EmployeeJSON, 'iban', Employee."IBAN");
     end;
 }
 

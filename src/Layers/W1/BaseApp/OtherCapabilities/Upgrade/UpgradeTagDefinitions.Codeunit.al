@@ -188,6 +188,7 @@ codeunit 9998 "Upgrade Tag Definitions"
         PerCompanyUpgradeTags.Add(GetRemittanceAdviceReportSelectionUpgradeTag());
         PerCompanyUpgradeTags.Add(GetProdDefinitionDisplaySetupUpgradeTag());
         PerCompanyUpgradeTags.Add(GetQtyReadyToStartUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetEmployeeBankAccountsUpgradeTag());
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerDatabaseUpgradeTags', '', false, false)]
@@ -1338,5 +1339,10 @@ codeunit 9998 "Upgrade Tag Definitions"
     begin
         // Not registered as a per-company tag, so that companies created after this upgrade are also handled, at the next upgrade.
         exit('MS-663252-DisableProjectEntryAndLineIndexes-20261214');
+    end;
+
+    internal procedure GetEmployeeBankAccountsUpgradeTag(): Code[250]
+    begin
+        exit('MS-638371-EmployeeBankAccounts-20261214');
     end;
 }

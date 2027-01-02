@@ -286,9 +286,9 @@ report 11561 "SR Vendor Payment Advice"
                 begin
                     // ESR Zlg nicht avisieren
                     if not ShowEsrPayments then begin
-                        if not VendBank.Get("Account No.", "Recipient Bank Account") then  // Bankverbindung
+                        if not VendBank.Get("Account No.", "Recipient Bank Account Code") then  // Bankverbindung
 
-                        Error(Text002, "Recipient Bank Account", "Account No.");
+                        Error(Text002, "Recipient Bank Account Code", "Account No.");
 
                         if VendBank."Payment Form" in [VendBank."Payment Form"::ESR, VendBank."Payment Form"::"ESR+"] then
                             CurrReport.Skip();
@@ -537,8 +537,8 @@ report 11561 "SR Vendor Payment Advice"
     begin
         if TempGenJourLine.Find('-') then
             repeat
-                if not VendBank.Get(TempGenJourLine."Account No.", TempGenJourLine."Recipient Bank Account") then
-                    Error(Text002, TempGenJourLine."Recipient Bank Account", TempGenJourLine."Account No.");
+                if not VendBank.Get(TempGenJourLine."Account No.", TempGenJourLine."Recipient Bank Account Code") then
+                    Error(Text002, TempGenJourLine."Recipient Bank Account Code", TempGenJourLine."Account No.");
                 if not (VendBank."Payment Form" in [VendBank."Payment Form"::ESR, VendBank."Payment Form"::"ESR+"]) then
                     TempGenJourLine.Mark(true)
                 else

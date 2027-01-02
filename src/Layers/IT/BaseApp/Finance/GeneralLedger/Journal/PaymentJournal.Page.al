@@ -244,7 +244,17 @@ page 256 "Payment Journal"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the identification number of the company''s tax representative.';
                 }
+#if not CLEAN30
                 field("Recipient Bank Account"; Rec."Recipient Bank Account")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Recipient Bank Account Code field, which refers to an employee bank account for employees.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                }
+#endif
+                field("Recipient Bank Account Code"; Rec."Recipient Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ShowMandatory = RecipientBankAccountMandatory;

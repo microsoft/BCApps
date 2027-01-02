@@ -1402,7 +1402,12 @@ codeunit 444 "Purchase-Post Prepayments"
             GenJnlLine."Journal Template Name" := GenJournalTemplate.Name;
 
         GenJnlLine."Payment Method Code" := PurchHeader."Payment Method Code";
-        GenJnlLine."Recipient Bank Account" := PurchHeader."Bank Account";
+        GenJnlLine."Recipient Bank Account Code" := PurchHeader."Bank Account";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
         GenJnlLine."Deductible %" := TotalPrepmtInvLineBuffer."Deductible %";
 
         OnBeforePostVendorEntry(GenJnlLine, TotalPrepmtInvLineBuffer, TotalPrepmtInvLineBufferLCY, SuppressCommit, PurchHeader, DocumentType);

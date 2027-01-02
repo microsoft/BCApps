@@ -48,9 +48,9 @@ codeunit 1211 "Payment Export Gen. Jnl Check"
         if GenJournalLine."Payment Method Code" = '' then
             AddFieldEmptyError(GenJournalLine, GenJournalLine.TableCaption(), GenJournalLine.FieldCaption("Payment Method Code"), '');
 
-        if (GenJournalLine."Recipient Bank Account" <> '') and (GenJournalLine."Creditor No." <> '') then
+        if (GenJournalLine."Recipient Bank Account Code" <> '') and (GenJournalLine."Creditor No." <> '') then
             GenJournalLine.InsertPaymentFileError(StrSubstNo(SimultaneousPaymentDetailsErr,
-                GenJournalLine.FieldCaption("Recipient Bank Account"), GenJournalLine.FieldCaption("Creditor No.")));
+                GenJournalLine.FieldCaption("Recipient Bank Account Code"), GenJournalLine.FieldCaption("Creditor No.")));
 
         if GenJournalLine."Bal. Account Type" <> GenJournalLine."Bal. Account Type"::"Bank Account" then
             GenJournalLine.InsertPaymentFileError(StrSubstNo(WrongBalAccountErr, GenJournalLine.FieldCaption("Bal. Account Type"),
@@ -87,10 +87,10 @@ codeunit 1211 "Payment Export Gen. Jnl Check"
                 GenJournalLine.InsertPaymentFileError(MustBeVendEmplPmtOrCustRefundErr);
 
             if not (GenJournalLine."Account Type" = GenJournalLine."Account Type"::Employee) and
-               (GenJournalLine."Recipient Bank Account" = '') and (GenJournalLine."Creditor No." = '')
+               (GenJournalLine."Recipient Bank Account Code" = '') and (GenJournalLine."Creditor No." = '')
             then
                 GenJournalLine.InsertPaymentFileError(StrSubstNo(EmptyPaymentDetailsErr,
-                    GenJournalLine.FieldCaption("Recipient Bank Account"), GenJournalLine.FieldCaption("Creditor No.")));
+                    GenJournalLine.FieldCaption("Recipient Bank Account Code"), GenJournalLine.FieldCaption("Creditor No.")));
         end;
     end;
 

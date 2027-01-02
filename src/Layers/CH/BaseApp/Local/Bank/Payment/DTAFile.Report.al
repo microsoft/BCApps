@@ -35,8 +35,8 @@ report 3010541 "DTA File"
                 ClearVars();
                 CheckDebitBank();
 
-                if not VendBank.Get("Account No.", "Recipient Bank Account") then  // Bank connection
-                    Error(Text007, "Recipient Bank Account", "Account No.");
+                if not VendBank.Get("Account No.", "Recipient Bank Account Code") then  // Bank connection
+                    Error(Text007, "Recipient Bank Account Code", "Account No.");
 
                 TotalLCY := TotalLCY + "Amount (LCY)";  // For message
 
@@ -50,7 +50,7 @@ report 3010541 "DTA File"
                 if (NextGlLine.Next() = 0) or
                    (SummaryPerVendor = false) or
                    (NextGlLine."Account No." <> "Account No.") or
-                   (NextGlLine."Recipient Bank Account" <> "Recipient Bank Account") or
+                   (NextGlLine."Recipient Bank Account Code" <> "Recipient Bank Account Code") or
                    (NextGlLine."Debit Bank" <> "Debit Bank") or
                    (NextGlLine."Currency Code" <> "Currency Code") or
                    (VendBank."Payment Form" in [VendBank."Payment Form"::ESR, VendBank."Payment Form"::"ESR+"])
@@ -58,7 +58,7 @@ report 3010541 "DTA File"
                     AdjustSummaryPmtText();
 
                     DtaRecordWrite(
-                      "Account No.", "Recipient Bank Account", "Currency Code", SummaryPmtAmt,
+                      "Account No.", "Recipient Bank Account Code", "Currency Code", SummaryPmtAmt,
                       "Posting Date", "Document No.", "Applies-to Doc. No.", Description,
                       CopyStr(SummaryPmtTxt, 1, 60));
 

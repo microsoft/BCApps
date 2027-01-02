@@ -1462,7 +1462,7 @@ codeunit 144136 "Remittance - Import SEPA"
         VendorBankAccount.Reset();
         VendorBankAccount.SetFilter("Bank Account No.", Vendor."Recipient Bank Account No.");
         VendorBankAccount.FindFirst();
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccount.Code);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccount.Code);
         // Document No is taken from Gen. Journal Batch No. Series. (TFS 230901)
         GenJournalLine.TestField("Document No.", PaymentDocNo);
         GenJournalLine.Modify(true);

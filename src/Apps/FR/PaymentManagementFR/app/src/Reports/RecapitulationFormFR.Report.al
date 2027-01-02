@@ -190,7 +190,7 @@ report 10846 "Recapitulation Form FR"
 
                     trigger OnAfterGetRecord()
                     begin
-                        if CustBankAcc.Get(Customer."No.", "Gen. Journal Line"."Recipient Bank Account") then
+                        if CustBankAcc.Get(Customer."No.", "Gen. Journal Line"."Recipient Bank Account Code") then
                             CustBankAccNo := CustBankAcc."Bank Branch No." + ' ' +
                               CustBankAcc."Agency Code FR" + ' ' +
                               CustBankAcc."Bank Account No." + ' ' +

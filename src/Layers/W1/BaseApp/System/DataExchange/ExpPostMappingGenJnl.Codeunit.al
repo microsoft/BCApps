@@ -40,14 +40,14 @@ codeunit 1275 "Exp. Post-Mapping Gen. Jnl."
                       CreditTransferRegister."No.", 0,
                       GenJnlLine."Account Type", GenJnlLine."Account No.", TempInteger.Number,
                       GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount, '',
-                      GenJnlLine."Recipient Bank Account", GenJnlLine."Message to Recipient");
+                      GenJnlLine."Recipient Bank Account Code", GenJnlLine."Message to Recipient");
                 until TempInteger.Next() = 0
             else
                 CreditTransferEntry.CreateNew(
                   CreditTransferRegister."No.", LineNo,
                   GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine.GetAppliesToDocEntryNo(),
                   GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount, '',
-                  GenJnlLine."Recipient Bank Account", GenJnlLine."Message to Recipient");
+                  GenJnlLine."Recipient Bank Account Code", GenJnlLine."Message to Recipient");
         until GenJnlLine.Next() = 0;
         LineNo += TempInteger.Count();
 

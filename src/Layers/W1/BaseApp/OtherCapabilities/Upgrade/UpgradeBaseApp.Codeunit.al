@@ -261,6 +261,7 @@ codeunit 104000 "Upgrade - BaseApp"
         DisableProjectIndexesIfNotUsed();
         DisableSalesTaxIndexesIfNotUsed();
         DisableProjectEntryAndLineIndexesIfNotUsed();
+        UpgradeEmployeeBankAccounts();
     end;
 
     local procedure ClearTemporaryTables()
@@ -4321,4 +4322,79 @@ codeunit 104000 "Upgrade - BaseApp"
     begin
         FinancialReportAutiting.AddRetentionPolicy();
     end;
+
+    local procedure UpgradeEmployeeBankAccounts()
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetEmployeeBankAccountsUpgradeTag()) then
+            exit;
+
+#if not CLEAN30
+        CreateEmployeeBankAccountsFromEmployees();
+        UpdateRecipientBankAccountCodeOnGenJnlLines();
+        UpdateRecipientBankAccountCodeOnPostedGenJnlLines();
+#endif
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetEmployeeBankAccountsUpgradeTag());
+    end;
+
+#if not CLEAN30
+#pragma warning disable AL0432
+    local procedure CreateEmployeeBankAccountsFromEmployees()
+    var
+        Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
+    begin
+        Employee.SetLoadFields("No.", "Bank Branch No.", "Bank Account No.", IBAN, "SWIFT Code", "Preferred Bank Account Code");
+        if not Employee.FindSet(true) then
+            exit;
+
+        repeat
+            if (Employee."Bank Branch No." <> '') or (Employee."Bank Account No." <> '') or (Employee.IBAN <> '') or (Employee."SWIFT Code" <> '') then begin
+                if not EmployeeBankAccount.Get(Employee."No.", Employee."No.") then begin
+                    EmployeeBankAccount.Init();
+                    EmployeeBankAccount."Employee No." := Employee."No.";
+                    EmployeeBankAccount.Code := Employee."No.";
+                    EmployeeBankAccount."Bank Branch No." := Employee."Bank Branch No.";
+                    EmployeeBankAccount."Bank Account No." := Employee."Bank Account No.";
+                    EmployeeBankAccount.IBAN := Employee.IBAN;
+                    EmployeeBankAccount."SWIFT Code" := Employee."SWIFT Code";
+                    EmployeeBankAccount.Insert();
+                end;
+                if Employee."Preferred Bank Account Code" = '' then begin
+                    Employee."Preferred Bank Account Code" := Employee."No.";
+                    Employee.Modify();
+                end;
+            end;
+        until Employee.Next() = 0;
+    end;
+
+    local procedure UpdateRecipientBankAccountCodeOnGenJnlLines()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        GenJournalLineDataTransfer: DataTransfer;
+    begin
+        // Employee lines refer to the employee number in the obsolete field, which is also the code of the bank account created for the employee.
+        GenJournalLineDataTransfer.SetTables(Database::"Gen. Journal Line", Database::"Gen. Journal Line");
+        GenJournalLineDataTransfer.AddSourceFilter(GenJournalLine.FieldNo("Recipient Bank Account"), '<>%1', '');
+        GenJournalLineDataTransfer.AddSourceFilter(GenJournalLine.FieldNo("Recipient Bank Account Code"), '=%1', '');
+        GenJournalLineDataTransfer.AddFieldValue(GenJournalLine.FieldNo("Recipient Bank Account"), GenJournalLine.FieldNo("Recipient Bank Account Code"));
+        GenJournalLineDataTransfer.CopyFields();
+    end;
+
+    local procedure UpdateRecipientBankAccountCodeOnPostedGenJnlLines()
+    var
+        PostedGenJournalLine: Record "Posted Gen. Journal Line";
+        PostedGenJournalLineDataTransfer: DataTransfer;
+    begin
+        PostedGenJournalLineDataTransfer.SetTables(Database::"Posted Gen. Journal Line", Database::"Posted Gen. Journal Line");
+        PostedGenJournalLineDataTransfer.AddSourceFilter(PostedGenJournalLine.FieldNo("Recipient Bank Account"), '<>%1', '');
+        PostedGenJournalLineDataTransfer.AddSourceFilter(PostedGenJournalLine.FieldNo("Recipient Bank Account Code"), '=%1', '');
+        PostedGenJournalLineDataTransfer.AddFieldValue(PostedGenJournalLine.FieldNo("Recipient Bank Account"), PostedGenJournalLine.FieldNo("Recipient Bank Account Code"));
+        PostedGenJournalLineDataTransfer.CopyFields();
+    end;
+#pragma warning restore AL0432
+#endif
 }

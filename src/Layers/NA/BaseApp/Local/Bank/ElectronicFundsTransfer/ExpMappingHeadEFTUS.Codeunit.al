@@ -16,6 +16,7 @@ codeunit 10326 "Exp. Mapping Head EFT US"
         DataExch: Record "Data Exch.";
         DataExchLineDef: Record "Data Exch. Line Def";
         EFTExportMgt: Codeunit "EFT Export Mgt";
+        ExportEFTACH: Codeunit "Export EFT (ACH)";
         RecordRef: RecordRef;
         LineNo: Integer;
     begin
@@ -33,6 +34,10 @@ codeunit 10326 "Exp. Mapping Head EFT US"
                       DataExch,
                       LineNo,
                       RecordRef);
+                    // Employee payments must use the PPD SEC code, regardless of the constant SEC code in the data exchange definition.
+                    if ACHUSHeader."Standard Class Code" = ExportEFTACH.GetEmployeeStandardEntryClassCode() then
+                        EFTExportMgt.SetColumnValueForMappedField(
+                          DataExch, LineNo, ACHUSHeader.FieldNo("Standard Class Code"), ACHUSHeader."Standard Class Code");
                 end;
         end;
     end;

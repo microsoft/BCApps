@@ -615,7 +615,11 @@ report 394 "Suggest Employee Payments"
                 GenJnlLine.SetHideValidation(true);
                 GenJnlLine.Validate("Posting Date", PostingDateReq);
                 GenJnlLine.Validate("Account No.", TempEmplPaymentBuffer."Employee No.");
-                GenJnlLine.Validate("Recipient Bank Account", TempEmplPaymentBuffer."Employee No.");
+#if not CLEAN30
+#pragma warning disable AL0432
+                GenJnlLine."Recipient Bank Account" := TempEmplPaymentBuffer."Employee No.";
+#pragma warning restore AL0432
+#endif
                 Employee.Get(TempEmplPaymentBuffer."Employee No.");
 
                 GenJnlLine."Bal. Account Type" := BalAccType;
@@ -636,6 +640,8 @@ report 394 "Suggest Employee Payments"
                 GenJnlLine."Applies-to Doc. Type" := TempEmplPaymentBuffer."Employee Ledg. Entry Doc. Type";
                 GenJnlLine."Applies-to Doc. No." := TempEmplPaymentBuffer."Employee Ledg. Entry Doc. No.";
                 GenJnlLine."Payment Method Code" := TempEmplPaymentBuffer."Payment Method Code";
+                if GenJnlLine."Payment Method Code" = '' then
+                    GenJnlLine."Payment Method Code" := Employee."Payment Method Code";
                 GenJnlLine."Creditor No." := CopyStr(TempEmplPaymentBuffer."Creditor No.", 1, MaxStrLen(GenJnlLine."Creditor No."));
                 GenJnlLine."Payment Reference" := CopyStr(TempEmplPaymentBuffer."Payment Reference", 1, MaxStrLen(GenJnlLine."Payment Reference"));
                 GenJnlLine."Exported to Payment File" := TempEmplPaymentBuffer."Exported to Payment File";
@@ -880,4 +886,3 @@ report 394 "Suggest Employee Payments"
     begin
     end;
 }
-

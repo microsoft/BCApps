@@ -78,7 +78,7 @@ codeunit 134407 "SEPA CT Gen. Jnl Line Errors"
 
         // Setup
         CreateVendorGenJnlLineWithRecipientBankAcc(GenJnlLine);
-        GenJnlLine."Recipient Bank Account" := '';
+        GenJnlLine."Recipient Bank Account Code" := '';
         GenJnlLine.Modify();
 
         // Exercise
@@ -86,7 +86,7 @@ codeunit 134407 "SEPA CT Gen. Jnl Line Errors"
 
         // Verify
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine,
-          StrSubstNo(FieldBlankErr, GenJnlLine.FieldCaption("Recipient Bank Account")));
+          StrSubstNo(FieldBlankErr, GenJnlLine.FieldCaption("Recipient Bank Account Code")));
     end;
 
     [Test]
@@ -293,7 +293,7 @@ codeunit 134407 "SEPA CT Gen. Jnl Line Errors"
 
         // Setup
         CreateCustomerGenJnlLineWithRecipientBankAcc(GenJnlLine);
-        CustomerBankAccount.Get(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account");
+        CustomerBankAccount.Get(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account Code");
         CustomerBankAccount.IBAN := '';
         CustomerBankAccount.Modify();
 
@@ -303,7 +303,7 @@ codeunit 134407 "SEPA CT Gen. Jnl Line Errors"
         // Verify.
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine,
           StrSubstNo(FieldKeyBlankErr, CustomerBankAccount.TableCaption(),
-            GenJnlLine."Recipient Bank Account", CustomerBankAccount.FieldCaption(IBAN)));
+            GenJnlLine."Recipient Bank Account Code", CustomerBankAccount.FieldCaption(IBAN)));
     end;
 
     [Test]
@@ -340,7 +340,7 @@ codeunit 134407 "SEPA CT Gen. Jnl Line Errors"
 
         // Setup
         CreateVendorGenJnlLineWithRecipientBankAcc(GenJnlLine);
-        VendorBankAccount.Get(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account");
+        VendorBankAccount.Get(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account Code");
         VendorBankAccount.IBAN := '';
         VendorBankAccount.Modify();
 
@@ -350,7 +350,7 @@ codeunit 134407 "SEPA CT Gen. Jnl Line Errors"
         // Verify.
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine,
           StrSubstNo(FieldKeyBlankErr, VendorBankAccount.TableCaption(),
-            GenJnlLine."Recipient Bank Account", VendorBankAccount.FieldCaption(IBAN)));
+            GenJnlLine."Recipient Bank Account Code", VendorBankAccount.FieldCaption(IBAN)));
     end;
 
     [Test]
@@ -365,7 +365,7 @@ codeunit 134407 "SEPA CT Gen. Jnl Line Errors"
         CreateVendorGenJnlLineWithRecipientBankAcc(GenJnlLine);
         GenJnlLine."Document Type" := GenJnlLine."Document Type"::Refund;
         GenJnlLine.Amount := -1 * LibraryRandom.RandDec(100, 2);
-        GenJnlLine."Recipient Bank Account" := '';
+        GenJnlLine."Recipient Bank Account Code" := '';
         GenJnlLine.Modify();
 
         // Exercise.
@@ -375,7 +375,7 @@ codeunit 134407 "SEPA CT Gen. Jnl Line Errors"
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine, MustBeVendEmplPmtOrCustRefundErr);
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine, MustBePositiveErr);
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine,
-          StrSubstNo(FieldBlankErr, GenJnlLine.FieldCaption("Recipient Bank Account")));
+          StrSubstNo(FieldBlankErr, GenJnlLine.FieldCaption("Recipient Bank Account Code")));
     end;
 
     local procedure Initialize()
@@ -421,7 +421,7 @@ codeunit 134407 "SEPA CT Gen. Jnl Line Errors"
         LibraryERM.CreateGeneralJnlLine(GenJnlLine,
           GenJnlBatch."Journal Template Name", GenJnlBatch.Name, GenJnlLine."Document Type"::Payment,
           GenJnlLine."Account Type"::Vendor, Vendor."No.", LibraryRandom.RandDec(1000, 2));
-        GenJnlLine."Recipient Bank Account" := Vendor."Preferred Bank Account Code";
+        GenJnlLine."Recipient Bank Account Code" := Vendor."Preferred Bank Account Code";
         GenJnlLine."Currency Code" := LibraryERM.GetCurrencyCode('EUR');
         GenJnlLine.Modify(true);
     end;
@@ -436,7 +436,7 @@ codeunit 134407 "SEPA CT Gen. Jnl Line Errors"
         LibraryERM.CreateGeneralJnlLine(GenJnlLine,
           GenJnlBatch."Journal Template Name", GenJnlBatch.Name, GenJnlLine."Document Type"::Refund,
           GenJnlLine."Account Type"::Customer, Customer."No.", LibraryRandom.RandDec(1000, 2));
-        GenJnlLine."Recipient Bank Account" := Customer."Preferred Bank Account Code";
+        GenJnlLine."Recipient Bank Account Code" := Customer."Preferred Bank Account Code";
         GenJnlLine."Currency Code" := LibraryERM.GetCurrencyCode('EUR');
         GenJnlLine.Modify(true);
     end;

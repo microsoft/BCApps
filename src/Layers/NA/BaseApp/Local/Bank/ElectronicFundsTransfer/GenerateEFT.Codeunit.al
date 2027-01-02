@@ -8,6 +8,7 @@ using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.Payment;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Foundation.Reporting;
+using Microsoft.HumanResources.Employee;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Utilities;
 using System.IO;
@@ -153,7 +154,10 @@ codeunit 10098 "Generate EFT"
     var
         DummyVendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
+        DummyEmployee: Record Employee;
+        DummyEmployeeBankAccount: Record "Employee Bank Account";
         LocalBankAccount: Record "Bank Account";
+        EFTRecipientBankAccountMgt: Codeunit "EFT Recipient Bank Account Mgt";
         CheckDigitCheck: Boolean;
     begin
         ProcessOrderNo := 1;
@@ -188,7 +192,12 @@ codeunit 10098 "Generate EFT"
                 end else
                     TempEFTExportWorkset.ProcessOrder := ProcessOrderNo;
             if TempEFTExportWorkset."Bank Payment Type" = TempEFTExportWorkset."Bank Payment Type"::"Electronic Payment" then
-                TempEFTExportWorkset.ProcessOrder := 1;
+                // Employee payments use the PPD SEC code and must therefore be exported in a separate ACH file.
+                if EFTRecipientBankAccountMgt.IsEmployeePayment(TempEFTExportWorkset) then begin
+                    TempEFTExportWorkset.ProcessOrder := EmployeeACHProcessOrder();
+                    ProcessOrderNo := EmployeeACHProcessOrder();
+                end else
+                    TempEFTExportWorkset.ProcessOrder := 1;
             TempEFTExportWorkset.Modify();
         until TempEFTExportWorkset.Next() = 0;
         Commit();
@@ -197,8 +206,13 @@ codeunit 10098 "Generate EFT"
             repeat
                 LocalBankAccount.Get(TempEFTExportWorkset."Bank Account No.");
                 CheckDigitCheck := not (LocalBankAccount."Export Format" in [LocalBankAccount."Export Format"::CA, LocalBankAccount."Export Format"::MX]);
-                ExportPaymentsACH.CheckVendorTransitNum(TempEFTExportWorkset, TempEFTExportWorkset."Account No.", DummyVendor, VendorBankAccount, CheckDigitCheck);
-                VendorBankAccount.TestField("Bank Account No.");
+                if EFTRecipientBankAccountMgt.IsEmployeePayment(TempEFTExportWorkset) then
+                    ExportPaymentsACH.CheckEmployeeTransitNum(
+                      TempEFTExportWorkset, EFTRecipientBankAccountMgt.GetEmployeeNo(TempEFTExportWorkset), DummyEmployee, DummyEmployeeBankAccount, CheckDigitCheck)
+                else begin
+                    ExportPaymentsACH.CheckVendorTransitNum(TempEFTExportWorkset, TempEFTExportWorkset."Account No.", DummyVendor, VendorBankAccount, CheckDigitCheck);
+                    VendorBankAccount.TestField("Bank Account No.");
+                end;
             until TempEFTExportWorkset.Next() = 0;
 
         TempEFTExportWorkset.FindFirst();
@@ -206,9 +220,15 @@ codeunit 10098 "Generate EFT"
         if ProcessOrderNo >= 1 then
             repeat
                 TempEFTExportWorkset.SetRange(ProcessOrder, ProcessOrderNo, ProcessOrderNo);
-                CheckAndStartExport(TempEFTExportWorkset, EFTValues);
+                if not TempEFTExportWorkset.IsEmpty() then
+                    CheckAndStartExport(TempEFTExportWorkset, EFTValues);
                 ProcessOrderNo := ProcessOrderNo - 1;
             until ProcessOrderNo = 0;
+    end;
+
+    local procedure EmployeeACHProcessOrder(): Integer
+    begin
+        exit(2);
     end;
 
     [IntegrationEvent(false, false)]

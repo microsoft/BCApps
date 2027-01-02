@@ -376,7 +376,7 @@ codeunit 31362 "Match Bank Payment CZB"
 
     local procedure FillMatchBankPaymentBufferEmployee()
     var
-        Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
     begin
         EmployeeLedgerEntry.Reset();
         EmployeeLedgerEntry.SetCurrentKey("Employee No.", Open);
@@ -391,14 +391,16 @@ codeunit 31362 "Match Bank Payment CZB"
                (GenJournalLine."IBAN CZL" = '')
             then
                 exit;
+            if EmployeeLedgerEntry.GetFilter("Employee No.") <> '' then
+                EmployeeLedgerEntry.CopyFilter("Employee No.", EmployeeBankAccount."Employee No.");
             if GenJournalLine."Bank Account No. CZL" <> '' then
-                Employee.SetRange("Bank Account No.", GenJournalLine."Bank Account No. CZL");
+                EmployeeBankAccount.SetRange("Bank Account No.", GenJournalLine."Bank Account No. CZL");
             if GenJournalLine."IBAN CZL" <> '' then
-                Employee.SetRange(IBAN, GenJournalLine."IBAN CZL");
-            if Employee.Count() <> 1 then
+                EmployeeBankAccount.SetRange(IBAN, GenJournalLine."IBAN CZL");
+            if EmployeeBankAccount.Count() <> 1 then
                 exit;
-            Employee.FindFirst();
-            EmployeeLedgerEntry.SetRange("Employee No.", Employee."No.");
+            EmployeeBankAccount.FindFirst();
+            EmployeeLedgerEntry.SetRange("Employee No.", EmployeeBankAccount."Employee No.");
         end;
         EmployeeLedgerEntry.SetRange(Open, true);
         if SearchRuleLineCZB.Amount then

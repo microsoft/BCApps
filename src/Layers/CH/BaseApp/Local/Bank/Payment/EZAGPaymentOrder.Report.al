@@ -33,11 +33,11 @@ report 3010544 "EZAG Payment Order"
 
                 // summary pay flag for record?
                 if SummaryPerVendor then begin
-                    VendBank.Get("Account No.", "Recipient Bank Account");
+                    VendBank.Get("Account No.", "Recipient Bank Account Code");
                     NextGlLine.Copy("Journal Line");
                     if (NextGlLine.Next() = 0) or
                        (NextGlLine."Account No." <> "Account No.") or
-                       (NextGlLine."Recipient Bank Account" <> "Recipient Bank Account") or
+                       (NextGlLine."Recipient Bank Account Code" <> "Recipient Bank Account Code") or
                        (NextGlLine."Currency Code" <> "Currency Code") or
                        (VendBank."Payment Form" in [VendBank."Payment Form"::ESR, VendBank."Payment Form"::"ESR+"])
                     then

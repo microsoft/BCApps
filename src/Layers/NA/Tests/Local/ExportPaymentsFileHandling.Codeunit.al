@@ -349,7 +349,7 @@
         GenJournalLine.Validate("Bank Payment Type", GenJournalLine."Bank Payment Type"::"Electronic Payment");
         GenJournalLine.Validate("Transaction Code", CopyStr(LibraryUTUtility.GetNewCode10(), 1, MaxStrLen(GenJournalLine."Transaction Code")));
         GenJournalLine.Validate("Company Entry Description", CopyStr(AccountNo, 1, 10));
-        GenJournalLine.Validate("Recipient Bank Account", RecipientBanAccount);
+        GenJournalLine.Validate("Recipient Bank Account Code", RecipientBanAccount);
         GenJournalLine.Modify(true);
     end;
 

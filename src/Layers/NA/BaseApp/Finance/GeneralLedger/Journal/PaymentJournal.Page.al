@@ -19,6 +19,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Reporting;
+using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Payables;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Remittance;
@@ -182,7 +183,17 @@ page 256 "Payment Journal"
                         OnAfterValidateAccountNo(Rec, xRec, Balance, TotalBalance, ShowBalance, ShowTotalBalance, BalanceVisible, TotalBalanceVisible, NumberOfRecords);
                     end;
                 }
+#if not CLEAN30
                 field("Recipient Bank Account"; Rec."Recipient Bank Account")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Recipient Bank Account Code field, which refers to an employee bank account for employees.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                }
+#endif
+                field("Recipient Bank Account Code"; Rec."Recipient Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ShowMandatory = RecipientBankAccountMandatory;
@@ -1954,7 +1965,8 @@ page 256 "Payment Journal"
         Rec.ShowShortcutDimCode(ShortcutDimCode);
         HasPmtFileErr := Rec.HasPaymentFileErrors();
         RecipientBankAccountMandatory := IsAllowPaymentExport and
-          ((Rec."Bal. Account Type" = Rec."Bal. Account Type"::Vendor) or (Rec."Bal. Account Type" = Rec."Bal. Account Type"::Customer));
+          ((Rec."Bal. Account Type" = Rec."Bal. Account Type"::Vendor) or (Rec."Bal. Account Type" = Rec."Bal. Account Type"::Customer) or
+           (Rec."Account Type" = Rec."Account Type"::Employee) or (Rec."Bal. Account Type" = Rec."Bal. Account Type"::Employee));
         SetAMCAppearance();
         CurrPage.IncomingDocAttachFactBox.PAGE.SetCurrentRecordID(Rec.RecordId);
         ApprovalMgmt.GetGenJnlLineApprovalStatus(Rec, GenJnlLineApprovalStatus, EnabledGenJnlLineWorkflowsExist);
@@ -2113,7 +2125,7 @@ page 256 "Payment Journal"
         NoEntriesToVoidErr: Label 'There are no entries to void.';
         LastRemittanceErr: Label 'Last Remittance Advice No. must have a value in the bank account.';
         NoExportNegativeErr: Label 'You cannot export journal entries with negative amounts.';
-        UseForElecPaymentCheckedErr: Label 'The Use for Electronic Payments check box must be selected on the vendor or customer bank account card.';
+        UseForElecPaymentCheckedErr: Label 'The Use for Electronic Payments check box must be selected on the vendor, customer or employee bank account card.';
         NoExportDiffCurrencyErr: Label 'You cannot export journal entries if Currency Code is different in Gen. Journal Line and Bank Account.';
         RecipientBankAccountEmptyErr: Label 'Recipient Bank Account must be filled.';
         ElectronicPaymentTok: Label 'NA Electronic Payments', Locked = true;
@@ -2347,7 +2359,7 @@ page 256 "Payment Journal"
             PaymentExportGenJnlCheck.AddBatchEmptyError(GenJnlLine, GenJournalBatch.FieldCaption("Allow Payment Export"), '');
         if GenJnlLine.Amount < 0 then
             GenJnlLine.InsertPaymentFileError(NoExportNegativeErr);
-        if GenJnlLine."Recipient Bank Account" = '' then
+        if GenJnlLine."Recipient Bank Account Code" = '' then
             GenJnlLine.InsertPaymentFileError(RecipientBankAccountEmptyErr)
         else
             if not UseForElecPaymentChecked(GenJnlLine) then
@@ -2387,17 +2399,33 @@ page 256 "Payment Journal"
     var
         CustomerBankAccount: Record "Customer Bank Account";
         VendorBankAccount: Record "Vendor Bank Account";
+        EmployeeBankAccount: Record "Employee Bank Account";
     begin
+        if GenJnlLine3."Bal. Account Type" = GenJnlLine3."Bal. Account Type"::Employee then begin
+            EmployeeBankAccount.SetRange("Employee No.", GenJnlLine3."Bal. Account No.");
+            EmployeeBankAccount.SetRange(Code, GenJnlLine3."Recipient Bank Account Code");
+            if EmployeeBankAccount.FindFirst() then
+                exit(EmployeeBankAccount."Use for Electronic Payments");
+            exit(false);
+        end;
+        if GenJnlLine3."Account Type" = GenJnlLine3."Account Type"::Employee then begin
+            EmployeeBankAccount.SetRange("Employee No.", GenJnlLine3."Account No.");
+            EmployeeBankAccount.SetRange(Code, GenJnlLine3."Recipient Bank Account Code");
+            if EmployeeBankAccount.FindFirst() then
+                exit(EmployeeBankAccount."Use for Electronic Payments");
+            exit(false);
+        end;
+
         if GenJnlLine3."Bal. Account Type" <> GenJnlLine3."Bal. Account Type"::"Bank Account" then
             if GenJnlLine3."Bal. Account Type" = GenJnlLine3."Bal. Account Type"::Vendor then begin
                 VendorBankAccount.SetRange("Vendor No.", GenJnlLine3."Bal. Account No.");
-                VendorBankAccount.SetRange(Code, GenJnlLine3."Recipient Bank Account");
+                VendorBankAccount.SetRange(Code, GenJnlLine3."Recipient Bank Account Code");
                 if VendorBankAccount.FindFirst() then
                     exit(VendorBankAccount."Use for Electronic Payments")
             end else
                 if GenJnlLine3."Bal. Account Type" = GenJnlLine3."Bal. Account Type"::Customer then begin
                     CustomerBankAccount.SetRange("Customer No.", GenJnlLine3."Bal. Account No.");
-                    CustomerBankAccount.SetRange(Code, GenJnlLine3."Recipient Bank Account");
+                    CustomerBankAccount.SetRange(Code, GenJnlLine3."Recipient Bank Account Code");
                     if CustomerBankAccount.FindFirst() then
                         exit(CustomerBankAccount."Use for Electronic Payments");
                 end else
@@ -2406,13 +2434,13 @@ page 256 "Payment Journal"
             if GenJnlLine3."Account Type" <> GenJnlLine3."Account Type"::"Bank Account" then
                 if GenJnlLine3."Account Type" = GenJnlLine3."Account Type"::Vendor then begin
                     VendorBankAccount.SetRange("Vendor No.", GenJnlLine3."Account No.");
-                    VendorBankAccount.SetRange(Code, GenJnlLine3."Recipient Bank Account");
+                    VendorBankAccount.SetRange(Code, GenJnlLine3."Recipient Bank Account Code");
                     if VendorBankAccount.FindFirst() then
                         exit(VendorBankAccount."Use for Electronic Payments");
                 end else
                     if GenJnlLine3."Account Type" = GenJnlLine3."Account Type"::Customer then begin
                         CustomerBankAccount.SetRange("Customer No.", GenJnlLine3."Account No.");
-                        CustomerBankAccount.SetRange(Code, GenJnlLine3."Recipient Bank Account");
+                        CustomerBankAccount.SetRange(Code, GenJnlLine3."Recipient Bank Account Code");
                         if CustomerBankAccount.FindFirst() then
                             exit(CustomerBankAccount."Use for Electronic Payments");
                     end else
