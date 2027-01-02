@@ -41,6 +41,7 @@ codeunit 6978 "Upgrade Expense Agent Setup"
         UpgradeMigratePostedExpRepLineCanceled();
         UpgradeMigrateExpenseUserUnlimitedApproval();
         UpgradeAllowInterimApproversDefault();
+        UpgradeEnableApprovalsDefault();
         UpgradeExpenseVendorNoSeries();
     end;
 
@@ -130,6 +131,7 @@ codeunit 6978 "Upgrade Expense Agent Setup"
         PerCompanyUpgradeTags.Add(GetMigratePostedExpRepLineCanceledTag());
         PerCompanyUpgradeTags.Add(GetMigrateExpenseUserUnlimitedApprovalTag());
         PerCompanyUpgradeTags.Add(GetAllowInterimApproversDefaultUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetEnableApprovalsDefaultUpgradeTag());
         PerCompanyUpgradeTags.Add(GetExpenseVendorNoSeriesUpgradeTag());
     end;
 
@@ -234,6 +236,22 @@ codeunit 6978 "Upgrade Expense Agent Setup"
         UpgradeTag.SetUpgradeTag(GetAllowInterimApproversDefaultUpgradeTag());
     end;
 
+    local procedure UpgradeEnableApprovalsDefault()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if UpgradeTag.HasUpgradeTag(GetEnableApprovalsDefaultUpgradeTag()) then
+            exit;
+
+        if ExpenseAgentSetup.Get() then begin
+            ExpenseAgentSetup."Enable Approvals" := true;
+            ExpenseAgentSetup.Modify();
+        end;
+
+        UpgradeTag.SetUpgradeTag(GetEnableApprovalsDefaultUpgradeTag());
+    end;
+
     internal procedure UpgradeExpenseVendorNoSeries()
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
@@ -247,8 +265,8 @@ codeunit 6978 "Upgrade Expense Agent Setup"
 
         UpgradeTag.SetUpgradeTag(GetExpenseVendorNoSeriesUpgradeTag());
     end;
-    
-     internal procedure UpgradeDisableAntiCorruptionStatement()
+
+    internal procedure UpgradeDisableAntiCorruptionStatement()
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
         UpgradeTag: Codeunit "Upgrade Tag";
@@ -302,5 +320,10 @@ codeunit 6978 "Upgrade Expense Agent Setup"
     local procedure GetAllowInterimApproversDefaultUpgradeTag(): Code[250]
     begin
         exit('MS-ExpenseAgent-AllowInterimApproversDefault-20261009');
+    end;
+
+    local procedure GetEnableApprovalsDefaultUpgradeTag(): Code[250]
+    begin
+        exit('MS-649594-EnableApprovalsDefault-20261222');
     end;
 }

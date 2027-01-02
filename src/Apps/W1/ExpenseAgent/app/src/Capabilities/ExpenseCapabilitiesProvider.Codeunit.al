@@ -41,6 +41,8 @@ codeunit 6906 "Expense Capabilities Provider"
                 exit(IsNoReceiptEnabled());
             Capability::InterimApproverChange:
                 exit(IsInterimApproverChangeEnabled());
+            Capability::Approvals:
+                exit(IsApprovalsEnabled());
             Capability::ActivityLog,
             Capability::MileageRateSetup,
             Capability::ApprovalConversation,
@@ -108,6 +110,14 @@ codeunit 6906 "Expense Capabilities Provider"
     begin
         ExpenseAgentSetup.GetRecordOnce();
         exit(ExpenseAgentSetup."Allow Interim Approvers");
+    end;
+
+    local procedure IsApprovalsEnabled(): Boolean
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        ExpenseAgentSetup.GetRecordOnce();
+        exit(ExpenseAgentSetup."Enable Approvals");
     end;
 
     local procedure IsInterimApproverChangeEnabled(): Boolean

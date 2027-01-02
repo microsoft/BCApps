@@ -922,6 +922,7 @@ codeunit 148343 "Expense Activity Log API Test"
         end;
         ExpenseAgentSetup."Enable Agent" := true;
         ExpenseAgentSetup."Enable Approval Workflow" := false;
+        ExpenseAgentSetup.Validate("Enable Approvals", true);
         ExpenseAgentSetup."Use Rules" := false;
         ExpenseAgentSetup.Modify();
         LibraryExpense.SetupNumberSeriesInExpenseMgmt();

@@ -162,6 +162,7 @@ page 6951 "Expense Users"
                 Caption = 'Approval Setup';
                 ToolTip = 'Opens the Expense Approval Setup page for this expense user.';
                 Image = Approvals;
+                Enabled = IsApprovalsEnabled;
 
                 trigger OnAction()
                 var
@@ -178,6 +179,7 @@ page 6951 "Expense Users"
                 RunObject = Page "Expense Alternate Approvers";
                 RunPageLink = "Primary Approver No." = field("No.");
                 RunPageMode = Edit;
+                Enabled = IsApprovalsEnabled;
                 Visible = Rec."Can Approve";
                 ToolTip = 'Configure planned alternate approvers and their coverage dates.';
             }
@@ -237,6 +239,7 @@ page 6951 "Expense Users"
     }
     var
         IsCreateEmployeeVisible: Boolean;
+        IsApprovalsEnabled: Boolean;
         IsAddMyselfEnabled: Boolean;
         NoUsersQst: Label 'There are no registered expense users. Do you want to automatically create them for all employees?';
         AddedMyselfMsg: Label 'You have been added as expense user %1.', Comment = '%1 = Expense User No.';
@@ -272,10 +275,11 @@ page 6951 "Expense Users"
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
     begin
-        ExpenseAgentSetup.SetLoadFields("Create Emp. for Expense Users");
+        ExpenseAgentSetup.SetLoadFields("Create Emp. for Expense Users", "Enable Approvals");
         ExpenseAgentSetup.GetRecordOnce();
 
         IsCreateEmployeeVisible := ExpenseAgentSetup."Create Emp. for Expense Users";
+        IsApprovalsEnabled := ExpenseAgentSetup."Enable Approvals";
         IsAddMyselfEnabled := Rec.FindExpenseUserNoForCurrentUser() = '';
     end;
 }
